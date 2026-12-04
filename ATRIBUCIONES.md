@@ -1,0 +1,9 @@
+# Fuentes y atribuciones
+
+- **Mapa y red vial.** © OpenStreetMap contributors. Los datos OSM distribuidos en `public/data/` y los extractos congelados de `scripts/osm/fixtures/` se atribuyen a sus colaboradores bajo ODbL 1.0. La escena muestra su crédito y los README de los tres sectores documentan su procedencia. [OpenStreetMap](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+- **Relieve.** Mapzen Terrain Tiles. SRTM y GMTED2010, cortesía del U.S. Geological Survey. La cuadrícula del simulador se remuestrea a partir de teselas Terrarium. [Registro de datos](https://registry.opendata.aws/terrain-tiles/) · [Atribuciones de Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+- **Texturas y cielo.** Los recursos Poly Haven identificados en el aviso original son CC0 1.0. Los catálogos del proyecto documentan los materiales de sus propios kits. [Aviso incluido](public/textures/LICENSES.md) · [Licencia Poly Haven](https://polyhaven.com/license)
+- **Pinares–Álamos.** El sector aprobado conserva 40 huellas derivadas de la capa de construcciones de AMCO, con su crédito original. El extracto catastral de trabajo quedó fuera. No se atribuye a esta capa la licencia de OpenStreetMap. [Capa Construccion 2026](https://services3.arcgis.com/Zdpg0E6lri7EggIc/arcgis/rest/services/Construccion_2026/FeatureServer/0)
+- **Modelos.** Los GLB forman parte del proyecto y sus catálogos. El modelo de la Catedral usa una huella OSM y las fotografías de SajoR como referencias visuales. El GLB contiene geometría del proyecto. [Huella OSM](https://www.openstreetmap.org/way/384169521) · [Fachada, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Catedral_de_Pereira_-_Fachada_1.jpg) · [Vista oblicua, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Catedral_de_Pereira_-_Fachada_2.jpg)
+
+Las licencias de las dependencias se conservan en los paquetes instalados por npm.
