@@ -23,6 +23,30 @@ Abre <http://127.0.0.1:5173/>. Los datos incluidos permiten iniciar la aplicaci�
 
 La edición instalada procede de la integración `d0f48e32b0dfd9ff5c00c961204d1d692029067c`.
 
+## Estructura del proyecto
+
+| Archivo o carpeta | Para qué sirve |
+| --- | --- |
+| [`src/`](src/) | Código del editor, la escena 3D, la simulación y el guardado de propuestas. |
+| [`public/`](public/) | Datos del mapa y del relieve, modelos 3D y texturas que carga el navegador. |
+| [`scripts/`](scripts/) | Herramientas para preparar los datos geográficos y generar recursos del simulador. |
+| [`tests/`](tests/) | Pruebas unitarias, de integración y de navegación con Playwright. |
+| [`docs/`](docs/) | Notas técnicas sobre la maqueta y referencias visuales de sectores de Pereira. |
+| [`README.md`](README.md) | Guía para instalar, usar y modificar el proyecto. |
+| [`ATRIBUCIONES.md`](ATRIBUCIONES.md) | Fuentes, créditos y licencias de los datos y recursos visuales. |
+| [`LICENSE`](LICENSE) | Texto de la licencia MIT del repositorio. |
+| [`index.html`](index.html) | Página de entrada donde se monta el editor. |
+| [`package.json`](package.json) | Dependencias y comandos de instalación, desarrollo, compilación y pruebas. |
+| [`package-lock.json`](package-lock.json) | Versiones exactas de las dependencias que instala `npm ci`. |
+| [`vite.config.ts`](vite.config.ts) | Configuración del servidor de desarrollo y de Vite para React. |
+| [`tsconfig.json`](tsconfig.json) | Opciones de TypeScript para el código de la aplicación. |
+| [`tsconfig.node.json`](tsconfig.node.json) | Opciones de TypeScript para la configuración de Vite. |
+| [`vitest.config.ts`](vitest.config.ts) | Configuración de las pruebas unitarias y de integración. |
+| [`playwright.config.ts`](playwright.config.ts) | Configuración de las pruebas en un navegador. |
+| [`eslint.config.js`](eslint.config.js) | Reglas de revisión automática del código. |
+| [`.prettierrc`](.prettierrc) | Preferencias de formato del código. |
+| [`.gitignore`](.gitignore) | Archivos locales o generados que Git omite, como `node_modules/` y `dist/`. |
+
 ## Archivos que vas a editar
 
 | Tarea | Punto de entrada |
