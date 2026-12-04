@@ -1,5 +1,7 @@
 # Fuentes y atribuciones
 
+Las fuentes de la maqueta se agrupan por tipo de recurso. Consulta los enlaces de cada entrada para conocer su procedencia y sus condiciones de uso.
+
 - **Mapa y red vial.** © OpenStreetMap contributors. Los datos OSM distribuidos en `public/data/` y los extractos congelados de `scripts/osm/fixtures/` se atribuyen a sus colaboradores bajo ODbL 1.0. La escena muestra su crédito y los README de los tres sectores documentan su procedencia. [OpenStreetMap](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 - **Relieve.** Mapzen Terrain Tiles. SRTM y GMTED2010, cortesía del U.S. Geological Survey. La cuadrícula del simulador se remuestrea a partir de teselas Terrarium. [Registro de datos](https://registry.opendata.aws/terrain-tiles/) · [Atribuciones de Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - **Texturas y cielo.** Los recursos Poly Haven identificados en el aviso original son CC0 1.0. Los catálogos del proyecto documentan los materiales de sus propios kits. [Aviso incluido](public/textures/LICENSES.md) · [Licencia Poly Haven](https://polyhaven.com/license)
