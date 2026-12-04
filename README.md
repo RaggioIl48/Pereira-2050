@@ -1,6 +1,6 @@
 # Pereira 2050 · Editor urbano 3D
 
-Pereira 2050 es una maqueta educativa e interactiva de Pereira, Colombia. Permite recorrer la ciudad en 3D y ensayar propuestas urbanas modificando calles, edificios y elementos del espacio público. La edición estudiantil incluye terreno, datos geográficos, modelos y texturas para explorar la ciudad desde el navegador.
+Pereira 2050 es una maqueta educativa e interactiva de Pereira, Colombia. Permite recorrer la ciudad en 3D y ensayar propuestas urbanas modificando calles, edificios y elementos del espacio público. El proyecto incluye terreno, datos geográficos, modelos y texturas para explorar la ciudad desde el navegador.
 
 ## Ejecutar en tu equipo
 
@@ -21,7 +21,7 @@ Abre <http://127.0.0.1:5173/>. Los datos incluidos permiten iniciar la aplicaci�
 2. Selecciona **Editar mi propuesta** para modificar la maqueta. Abre **Más opciones → Abrir herramientas avanzadas** para acceder a la edición detallada.
 3. Usa **Guardar propuesta** para conservar tus cambios y descarga el archivo de propuesta desde el editor si necesitas compartirlo.
 
-La edición instalada procede de la integración `d0f48e32b0dfd9ff5c00c961204d1d692029067c`.
+Esta implementación se basa en la integración `d0f48e32b0dfd9ff5c00c961204d1d692029067c`.
 
 ## Estructura del proyecto
 
@@ -74,12 +74,12 @@ npx --no-install playwright install chromium
 npm run test:e2e -- tests/e2e/g1-road-editing.spec.ts tests/e2e/urban-elements-preview.spec.ts
 ```
 
-## Entregar tu trabajo
+## Compartir cambios
 
 Antes de editar, crea una rama propia desde `main`. Si Git pide nombre y correo, configúralos en esta carpeta con `git config user.name "Tu nombre"` y `git config user.email "tu-correo"`.
 
 ```sh
-git switch -c estudiante/mejoras-urbanas
+git switch -c mejoras-urbanas
 ```
 
 Para cada cambio, revisa `git status`, selecciona tus archivos con `git add` y crea un commit. Al terminar, exporta los commits de tu rama como un parche.
@@ -88,6 +88,6 @@ Para cada cambio, revisa `git status`, selecciona tus archivos con `git add` y c
 git format-patch --binary --stdout main..HEAD > ../mejoras-pereira-2050.patch
 ```
 
-Envía el parche y un resumen breve de lo que cambiaste y probaste. El coordinador podrá revisar y aplicar tus commits en una rama propia. Si trabajaste dentro del simulador, descarga también tu propuesta desde el editor. Es un archivo distinto del parche.
+Envía el parche y un resumen breve de lo que cambiaste y probaste. Quienes mantienen el proyecto pueden revisar y aplicar tus commits en una rama propia. Si trabajaste dentro del simulador, descarga también tu propuesta desde el editor. Es un archivo distinto del parche.
 
 Consulta [Atribuciones](ATRIBUCIONES.md) para las fuentes y licencias de los recursos.
