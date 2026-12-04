@@ -1,5 +1,6 @@
 {
   "name": "pereira-3d",
+  "description": "Maqueta educativa de Pereira con un editor urbano 3D.",
   "private": true,
   "version": "0.1.0",
   "type": "module",
