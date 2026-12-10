@@ -29,3 +29,6 @@ dist-ssr
 # Test results
 playwright-report
 test-results
+
+# Compilación del prototipo de escritorio
+/web/dist-electron/

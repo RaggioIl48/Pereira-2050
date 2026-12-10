@@ -1,0 +1,20 @@
+{
+  "name": "pereira-2050-electron",
+  "version": "0.1.0-alpha.1",
+  "description": "Prototipo de escritorio de la Plaza de Bolívar de Pereira",
+  "private": true,
+  "author": "Proyecto Pereira 2050",
+  "license": "MIT",
+  "main": "principal.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "playwright test",
+    "package": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "homepage": "https://github.com/RaggioIl48/Pereira-2050/tree/electron-alpha"
+}

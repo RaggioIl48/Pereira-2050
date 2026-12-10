@@ -1,0 +1,35 @@
+appId: org.pereira2050.escritorio
+productName: Pereira 2050
+artifactName: pereira-2050-electron-${version}-${os}-${arch}.${ext}
+directories:
+  output: dist
+files:
+  - principal.cjs
+  - package.json
+extraResources:
+  - from: ../web/dist-electron
+    to: mapa
+  - from: ../LICENSE
+    to: LICENSE.txt
+  - from: ../ATRIBUCIONES.md
+    to: ATRIBUCIONES.md
+mac:
+  target: dmg
+  category: public.app-category.education
+  icon: ../web/public/icon-512.png
+  identity: "-"
+  hardenedRuntime: false
+  notarize: false
+win:
+  target: nsis
+  icon: ../web/public/icon-512.png
+nsis:
+  oneClick: true
+  perMachine: false
+  installerLanguages: [es_ES]
+linux:
+  target: deb
+  category: Education
+  executableName: pereira-2050
+  maintainer: Proyecto Pereira 2050
+  icon: ../web/public/icon-512.png

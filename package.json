@@ -16,7 +16,11 @@
     "web:dev": "vite --config web/vite.config.ts",
     "web:build": "tsc -p web/tsconfig.json && vite build --config web/vite.config.ts",
     "web:preview": "vite preview --config web/vite.config.ts --host 127.0.0.1 --port 4175 --strictPort",
-    "web:test": "playwright test --config web/playwright.config.ts"
+    "web:test": "playwright test --config web/playwright.config.ts",
+    "electron:build": "tsc -p web/tsconfig.json && vite build --config web/vite.config.ts --mode electron",
+    "electron:start": "npm run electron:build && npm --prefix electron start",
+    "electron:package": "npm run electron:build && npm --prefix electron run package",
+    "electron:test": "npm --prefix electron test"
   },
   "dependencies": {
     "@react-three/drei": "9.102.6",

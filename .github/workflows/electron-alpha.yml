@@ -1,0 +1,56 @@
+name: Electron alfa · escritorio
+
+on:
+  push:
+    branches: [electron-alpha]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  escritorio:
+    name: Electron · ${{ matrix.plataforma }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, plataforma: Windows-x64, extension: exe }
+          - { os: macos-latest, plataforma: macOS-Apple-Silicon, extension: dmg }
+          - { os: macos-15-intel, plataforma: macOS-Intel, extension: dmg }
+          - { os: ubuntu-24.04, plataforma: Ubuntu-Debian-x64, extension: deb }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            electron/package-lock.json
+      - run: npm ci
+      - run: npm --prefix electron ci
+      - name: Preparar el entorno gráfico de Linux
+        if: runner.os == 'Linux'
+        run: npm --prefix electron exec -- playwright install-deps chromium
+      - name: Compilar y empaquetar
+        run: npm run electron:package
+      - name: Probar la aplicación empaquetada
+        if: runner.os != 'Linux'
+        run: npm run electron:test
+        env:
+          PEREIRA_PROBAR_PAQUETE: '1'
+      - name: Probar la aplicación empaquetada en Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run electron:test
+        env:
+          PEREIRA_PROBAR_PAQUETE: '1'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pereira-2050-Electron-alfa-${{ matrix.plataforma }}
+          path: electron/dist/*.${{ matrix.extension }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
