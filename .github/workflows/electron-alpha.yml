@@ -43,7 +43,7 @@ jobs:
         if: runner.os == 'macOS' && matrix.arch == 'x64'
         run: |
           paquete="electron/dist/mac/Pereira 2050.app"
-          lipo -verify_arch x86_64 "$paquete/Contents/MacOS/Pereira 2050"
+          lipo "$paquete/Contents/MacOS/Pereira 2050" -verify_arch x86_64
           codesign --verify --deep --strict "$paquete"
       - name: Probar la aplicación empaquetada
         if: runner.os != 'Linux' && (runner.os != 'macOS' || matrix.arch != 'x64')
