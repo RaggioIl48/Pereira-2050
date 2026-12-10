@@ -17,9 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, plataforma: Windows-x64, target: x86_64-pc-windows-msvc, bundle: nsis, extension: exe }
-          - { os: macos-latest, plataforma: macOS-universal, target: universal-apple-darwin, bundle: dmg, extension: dmg }
-          - { os: ubuntu-24.04, plataforma: Ubuntu-Debian-x64, target: x86_64-unknown-linux-gnu, bundle: deb, extension: deb }
+          - { os: windows-latest, plataforma: Windows-x64, target: x86_64-pc-windows-msvc, bundles: nsis, bundle: nsis, extension: exe }
+          - { os: macos-latest, plataforma: macOS-universal, target: universal-apple-darwin, bundles: 'app,dmg', bundle: dmg, extension: dmg }
+          - { os: ubuntu-24.04, plataforma: Ubuntu-Debian-x64, target: x86_64-unknown-linux-gnu, bundles: deb, bundle: deb, extension: deb }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -43,19 +43,17 @@ jobs:
       - run: npm ci
       - run: npm --prefix src-tauri ci
       - name: Compilar y empaquetar
-        run: npm run tauri:build -- --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked
+        run: npm run tauri:build -- --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked
       - name: Probar el mapa en WebView2
         if: runner.os == 'Windows'
         run: npm run tauri:test -- src-tauri/target/${{ matrix.target }}/release/pereira-2050-tauri.exe
       - name: Probar el mapa en WKWebView
         if: runner.os == 'macOS'
         run: |
-          imagen=(src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg)
-          montaje="$(mktemp -d)"
-          trap 'hdiutil detach "$montaje" -quiet; rmdir "$montaje"' EXIT
-          hdiutil attach "${imagen[0]}" -readonly -nobrowse -mountpoint "$montaje" -quiet
-          ejecutable="$montaje/Pereira 2050.app/Contents/MacOS/pereira-2050-tauri"
+          paquete="src-tauri/target/${{ matrix.target }}/release/bundle/macos/Pereira 2050.app"
+          ejecutable="$paquete/Contents/MacOS/pereira-2050-tauri"
           lipo "$ejecutable" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict "$paquete"
           npm run tauri:test -- "$ejecutable"
       - name: Probar el mapa en WebKitGTK
         if: runner.os == 'Linux'
