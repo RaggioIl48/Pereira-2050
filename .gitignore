@@ -29,3 +29,8 @@ dist-ssr
 # Test results
 playwright-report
 test-results
+
+# Compilaciones de escritorio
+/web/dist-tauri/
+/src-tauri/target/
+/src-tauri/gen/

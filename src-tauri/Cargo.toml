@@ -1,0 +1,15 @@
+[package]
+name = "pereira-2050-tauri"
+version = "0.1.0"
+description = "Prototipo de escritorio de la Plaza de Bolívar de Pereira"
+edition = "2021"
+license = "MIT"
+authors = ["Proyecto Pereira 2050"]
+homepage = "https://github.com/RaggioIl48/Pereira-2050"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"

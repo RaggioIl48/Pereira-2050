@@ -14,10 +14,11 @@ const installText = document.querySelector<HTMLParagraphElement>("#texto-instala
 
 const distances = new Map([["cerca", 150], ["media", 240], ["lejos", 380]]);
 const resolutions = new Map([["baja", 0.8], ["media", 1.25], ["alta", 1.75]]);
+const desktop = import.meta.env.MODE === "tauri";
 const settingsKey = "pereira2050-web-ajustes";
 let scene: ReturnType<typeof createScene> | undefined;
 let sceneReady = false;
-let offlineReady = false;
+let offlineReady = desktop;
 
 function refreshStatus() {
   if (sceneReady) status.textContent = offlineReady ? "Disponible sin conexión" : "Zona lista";
@@ -79,7 +80,7 @@ window.addEventListener("appinstalled", () => {
   installPrompt = undefined;
   install.hidden = true;
 });
-if (window.matchMedia("(display-mode: standalone)").matches) install.hidden = true;
+install.hidden = desktop || window.matchMedia("(display-mode: standalone)").matches;
 
 install.addEventListener("click", async () => {
   if (installPrompt) {
@@ -99,7 +100,7 @@ install.addEventListener("click", async () => {
   installHelp.showModal();
 });
 
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+if (!desktop && import.meta.env.PROD && "serviceWorker" in navigator) {
   const worker = new URL("./sw.js", document.baseURI);
   navigator.serviceWorker.register(worker)
     .then(() => navigator.serviceWorker.ready)

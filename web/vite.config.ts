@@ -34,8 +34,9 @@ function offlineWorker(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   root,
   base: "./",
-  plugins: [offlineWorker()],
-});
+  plugins: mode === "tauri" ? [] : [offlineWorker()],
+  build: { outDir: mode === "tauri" ? "dist-tauri" : "dist" },
+}));
