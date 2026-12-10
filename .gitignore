@@ -29,3 +29,10 @@ dist-ssr
 # Test results
 playwright-report
 test-results
+
+# Recursos y exportaciones de Godot
+/godot/.godot/
+/godot/zona.json
+/godot/icono.png
+/godot/build/
+/godot/icono.png.import

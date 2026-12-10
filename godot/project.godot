@@ -1,0 +1,22 @@
+config_version=5
+
+[application]
+config/name="Pereira 2050"
+run/main_scene="res://principal.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icono.png"
+
+[display]
+window/size/viewport_width=1160
+window/size/viewport_height=800
+window/size/window_width_override=1160
+window/size/window_height_override=800
+window/size/min_width=640
+window/size/min_height=520
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.8627, 0.898, 0.796, 1)
+textures/default_filters/use_nearest_mipmap_filter=false

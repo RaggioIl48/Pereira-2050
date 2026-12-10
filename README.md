@@ -2,6 +2,10 @@
 
 Pereira 2050 es una maqueta educativa e interactiva de Pereira, Colombia. Permite recorrer la ciudad en 3D y ensayar propuestas urbanas modificando calles, edificios y elementos del espacio público. El proyecto incluye terreno, datos geográficos, modelos y texturas para explorar la ciudad desde el navegador.
 
+## Prototipo nativo con Godot
+
+La rama `godot-alpha` contiene una versión nativa de la Plaza de Bolívar para Windows, macOS y Linux. Consulta [cómo descargarla y abrir el proyecto](godot/README.md).
+
 ## Prototipo instalable de la Plaza de Bolívar
 
 La rama `aplicacion-web` incluye una vista 3D ligera con ajustes gráficos y acceso sin conexión. Para probarla, sigue la [guía de la aplicación web](web/README.md).

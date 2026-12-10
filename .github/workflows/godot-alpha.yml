@@ -1,0 +1,75 @@
+name: Godot alfa · escritorio
+
+on:
+  push:
+    branches: [godot-alpha]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  escritorio:
+    name: Godot · ${{ matrix.plataforma }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, plataforma: Windows-x64, preset: Windows, export: Windows/Pereira2050.exe }
+          - { os: macos-latest, plataforma: macOS-universal, preset: macOS, export: macOS/Pereira2050.zip }
+          - { os: ubuntu-24.04, plataforma: Linux-x64, preset: Linux, export: Linux/Pereira2050.x86_64 }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: true
+      - name: Preparar OpenGL en Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Preparar la zona
+        run: python godot/preparar.py
+      - name: Importar y exportar
+        shell: bash
+        run: |
+          godot --headless --editor --path godot --import
+          mkdir -p "godot/build/${{ matrix.preset }}"
+          godot --headless --path godot --export-release "${{ matrix.preset }}"
+      - name: Probar la aplicación de Windows
+        if: runner.os == 'Windows'
+        run: python godot/probar.py godot/build/Windows/Pereira2050.exe
+      - name: Probar el paquete universal de macOS
+        if: runner.os == 'macOS'
+        run: |
+          ditto -x -k godot/build/macOS/Pereira2050.zip godot/build/macOS
+          app="godot/build/macOS/Pereira 2050.app"
+          codesign --verify --deep --strict "$app"
+          ejecutable="$app/Contents/MacOS/Pereira 2050"
+          lipo "$ejecutable" -verify_arch arm64 x86_64
+          python godot/probar.py "$ejecutable"
+      - name: Probar la aplicación de Linux
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" python godot/probar.py godot/build/Linux/Pereira2050.x86_64
+      - name: Archivar la aplicación de Linux
+        if: runner.os == 'Linux'
+        run: tar -czf godot/build/Linux/Pereira2050-linux.tar.gz -C godot/build/Linux Pereira2050.x86_64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Pereira-2050-Godot-alfa-${{ matrix.plataforma }}
+          path: |
+            godot/build/Windows/*.exe
+            godot/build/macOS/*.zip
+            godot/build/Linux/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
