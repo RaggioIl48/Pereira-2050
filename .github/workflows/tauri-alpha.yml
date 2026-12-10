@@ -50,7 +50,11 @@ jobs:
       - name: Probar el mapa en WKWebView
         if: runner.os == 'macOS'
         run: |
-          ejecutable="src-tauri/target/${{ matrix.target }}/release/bundle/macos/Pereira 2050.app/Contents/MacOS/pereira-2050-tauri"
+          imagen=(src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg)
+          montaje="$(mktemp -d)"
+          trap 'hdiutil detach "$montaje" -quiet; rmdir "$montaje"' EXIT
+          hdiutil attach "${imagen[0]}" -readonly -nobrowse -mountpoint "$montaje" -quiet
+          ejecutable="$montaje/Pereira 2050.app/Contents/MacOS/pereira-2050-tauri"
           lipo "$ejecutable" -verify_arch arm64 x86_64
           npm run tauri:test -- "$ejecutable"
       - name: Probar el mapa en WebKitGTK
