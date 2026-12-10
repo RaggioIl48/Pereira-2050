@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172b28">
+    <meta name="description" content="Explora la Plaza de Bolívar de Pereira y sus alrededores en 3D.">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon-192.png" type="image/png">
+    <title>Pereira 2050 · Plaza de Bolívar</title>
+  </head>
+  <body>
+    <header class="barra">
+      <div class="nombre"><span class="marca" aria-hidden="true">P</span><strong>Pereira 2050</strong></div>
+      <button type="button" id="instalar">Instalar</button>
+    </header>
+    <main>
+      <section class="mapa" aria-labelledby="titulo">
+        <div id="escena" aria-label="Mapa 3D de la Plaza de Bolívar"></div>
+        <div class="zona">
+          <span class="lugar">Centro de Pereira</span>
+          <h1 id="titulo">Plaza de Bolívar</h1>
+          <button type="button" id="centrar">Volver a la plaza</button>
+        </div>
+        <details class="ajustes">
+          <summary>Ajustes</summary>
+          <div class="opciones">
+            <label for="calidad">Calidad de imagen</label>
+            <select id="calidad">
+              <option value="baja">Baja</option>
+              <option value="media" selected>Media</option>
+              <option value="alta">Alta</option>
+            </select>
+            <label for="distancia">Distancia de detalle</label>
+            <select id="distancia">
+              <option value="cerca">Corta · 150 m</option>
+              <option value="media" selected>Media · 240 m</option>
+              <option value="lejos">Larga · 380 m</option>
+            </select>
+            <p id="sectores">Cargando sectores…</p>
+          </div>
+        </details>
+        <p class="estado" id="estado" role="status">Cargando zona…</p>
+      </section>
+      <footer class="pie">
+        <span>Arrastrar para girar · Clic derecho para desplazar · Rueda para acercar</span>
+        <span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · Relieve Mapzen</span>
+      </footer>
+    </main>
+    <dialog id="ayuda-instalar" aria-labelledby="titulo-instalar">
+      <form method="dialog">
+        <h2 id="titulo-instalar">Instalar Pereira 2050</h2>
+        <p id="texto-instalar"></p>
+        <button type="submit">Cerrar</button>
+      </form>
+    </dialog>
+    <script type="module" src="./principal.ts"></script>
+  </body>
+</html>
