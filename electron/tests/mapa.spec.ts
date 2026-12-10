@@ -23,6 +23,9 @@ async function sectors(page: Page) {
 test("abre el mapa incluido, guarda los ajustes y libera los sectores lejanos", async ({}, info) => {
   const packaged = process.env.PEREIRA_PROBAR_PAQUETE === "1";
   const architecture = process.env.PEREIRA_ARQUITECTURA ?? process.arch;
+  const translated = process.platform === "darwin" && process.arch === "arm64" && architecture === "x64";
+  // A cold Rosetta launch may translate the Electron binaries before the window opens.
+  if (translated) test.setTimeout(120_000);
   const userData = "--user-data-dir=" + info.outputPath("perfil");
   const graphics = process.platform === "darwin"
     ? ["--enable-unsafe-swiftshader"]
@@ -30,9 +33,10 @@ test("abre el mapa incluido, guarda los ajustes y libera los sectores lejanos", 
   const app = await electron.launch({
     executablePath: packaged ? packagedExecutable(architecture) : undefined,
     args: [userData, ...graphics, ...(packaged ? [] : ["."])],
+    timeout: translated ? 90_000 : 30_000,
   });
   try {
-    const page = await app.firstWindow();
+    const page = await app.firstWindow({ timeout: translated ? 90_000 : 30_000 });
     await expect(page).toHaveURL("app://pereira/");
     await expect(page.getByRole("heading", { name: "Plaza de Bolívar" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Instalar" })).toBeHidden();
