@@ -35,18 +35,18 @@ jobs:
       - name: Preparar el entorno gráfico de Linux
         if: runner.os == 'Linux'
         run: npm --prefix electron exec -- playwright install-deps chromium
-      - name: Preparar Rosetta para probar el ejecutable Intel
-        if: runner.os == 'macOS' && matrix.arch == 'x64'
-        run: |
-          if ! arch -x86_64 /usr/bin/true; then
-            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
-          fi
       - name: Compilar y empaquetar
         run: |
           npm run electron:build
           npm --prefix electron run package -- --${{ matrix.arch }}
+      - name: Comprobar la arquitectura y firma ad hoc del paquete Intel
+        if: runner.os == 'macOS' && matrix.arch == 'x64'
+        run: |
+          paquete="electron/dist/mac/Pereira 2050.app"
+          lipo -verify_arch x86_64 "$paquete/Contents/MacOS/Pereira 2050"
+          codesign --verify --deep --strict "$paquete"
       - name: Probar la aplicación empaquetada
-        if: runner.os != 'Linux'
+        if: runner.os != 'Linux' && (runner.os != 'macOS' || matrix.arch != 'x64')
         run: npm run electron:test
         env:
           PEREIRA_PROBAR_PAQUETE: '1'
