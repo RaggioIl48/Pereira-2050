@@ -2,12 +2,13 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { _electron as electron, expect, test, type Page } from "@playwright/test";
 
-function packagedExecutable() {
+function packagedExecutable(architecture: string) {
   const directory = path.resolve("dist");
   const executables = process.platform === "win32"
     ? ["win-unpacked/Pereira 2050.exe"]
     : process.platform === "darwin"
-      ? ["mac-arm64", "mac", "mac-x64"].map((arch) => arch + "/Pereira 2050.app/Contents/MacOS/Pereira 2050")
+      ? (architecture === "arm64" ? ["mac-arm64"] : ["mac", "mac-x64"])
+        .map((folder) => folder + "/Pereira 2050.app/Contents/MacOS/Pereira 2050")
       : ["linux-unpacked/pereira-2050"];
   const binary = executables.map((name) => path.join(directory, name)).find(existsSync);
   if (!binary) throw new Error("No se encontró el ejecutable del paquete en " + directory);
@@ -21,12 +22,13 @@ async function sectors(page: Page) {
 
 test("abre el mapa incluido, guarda los ajustes y libera los sectores lejanos", async ({}, info) => {
   const packaged = process.env.PEREIRA_PROBAR_PAQUETE === "1";
+  const architecture = process.env.PEREIRA_ARQUITECTURA ?? process.arch;
   const userData = "--user-data-dir=" + info.outputPath("perfil");
   const graphics = process.platform === "darwin"
     ? ["--enable-unsafe-swiftshader"]
     : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
   const app = await electron.launch({
-    executablePath: packaged ? packagedExecutable() : undefined,
+    executablePath: packaged ? packagedExecutable(architecture) : undefined,
     args: [userData, ...graphics, ...(packaged ? [] : ["."])],
   });
   try {
@@ -36,7 +38,10 @@ test("abre el mapa incluido, guarda los ajustes y libera los sectores lejanos", 
     await expect(page.getByRole("button", { name: "Instalar" })).toBeHidden();
     await expect(page.getByRole("status")).toHaveText("Disponible sin conexión");
     await expect.poll(() => sectors(page)).toBeGreaterThan(0);
-    expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(packaged);
+    expect(await app.evaluate(({ app }) => ({
+      isPackaged: app.isPackaged,
+      architecture: process.arch,
+    }))).toEqual({ isPackaged: packaged, architecture });
 
     await page.context().addInitScript(() => {
       const deleteBuffer = WebGL2RenderingContext.prototype.deleteBuffer;

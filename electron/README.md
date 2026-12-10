@@ -12,7 +12,7 @@ Abre la [ejecución de Electron alfa en GitHub Actions](https://github.com/Raggi
 | Mac con Apple Silicon o Intel | Abre el `.dmg` de tu procesador y arrastra **Pereira 2050** a Aplicaciones. |
 | Ubuntu o Debian x64 | Abre el `.deb` con el instalador de paquetes o instálalo con `sudo apt install ./<archivo>.deb`, usando el nombre del archivo descargado. |
 
-Los instaladores son compilaciones de prueba con firma ad hoc en macOS y sin firma de distribuidor en Windows. El sistema operativo puede mostrar un aviso al abrirlos.
+Las pruebas del ejecutable Intel se realizan con Rosetta en Apple Silicon. Los instaladores son compilaciones de prueba con firma ad hoc en macOS y sin firma de distribuidor en Windows. El sistema operativo puede mostrar un aviso al abrirlos.
 
 ## Explorar y ajustar
 
