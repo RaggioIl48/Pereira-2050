@@ -1,12 +1,18 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { buildZones } from "./zones.mjs";
+import { cpSync, mkdtempSync, rmSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig, type Plugin } from "vite";
 import editor from "../vite.config";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const publicRoot = fileURLToPath(new URL("../public/", import.meta.url));
+import { tmpdir } from "node:os";
+const sourceRoot = fileURLToPath(new URL("../public/", import.meta.url));
+const publicRoot = mkdtempSync(join(tmpdir(), "pereira-zonas-"));
+process.once("exit", () => rmSync(publicRoot, { recursive: true, force: true }));
+cpSync(sourceRoot, publicRoot, {recursive:true, filter: file => file !== join(sourceRoot,"data")});
+buildZones(join(publicRoot,"data"));
 const icons = ["icon-192.png", "icon-512.png"];
 
 function listFiles(folder: string, prefix = ""): string[] {
@@ -68,6 +74,8 @@ function appFiles(installable: boolean): Plugin {
 export default defineConfig(({ mode }) => {
   const desktop = mode === "electron" || mode === "tauri";
   return mergeConfig(editor, {
+    define: { "import.meta.env.VITE_ZONAS": JSON.stringify("1") },
+    publicDir: publicRoot,
     plugins: [appFiles(!desktop)],
     build: { outDir: desktop ? "web/dist-" + mode : "web/dist" },
   });

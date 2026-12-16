@@ -84,5 +84,10 @@ export function listPlaces(project: UrbanProject): Place[] {
       z: nodes.reduce((s, n) => s + n.position.z, 0) / nodes.length,
     });
   }
+  if (project.metadata.datasetId?.startsWith("plaza-")) {
+    places.push({id:"norte", label:"Centro · Norte", x:0, z:-160},
+      {id:"sur", label:"Centro · Sur", x:0, z:160},
+      {id:"este", label:"Centro · Oriente", x:160, z:0});
+  }
   return [...places, ...sectorPlaces(project)];
 }
