@@ -71,6 +71,7 @@ export function updateSectorLevels(
   z: number,
   policy: SectorLodPolicy,
   forward: THREE.Vector3,
+  focus?: { x: number; z: number },
 ): Record<SectorLevel, number> {
   const counts: Record<SectorLevel, number> = { near: 0, far: 0, hidden: 0 };
   const { x: dx, y: dy, z: dz } = forward;
@@ -80,7 +81,10 @@ export function updateSectorLevels(
     const fogDepth = ((dx >= 0 ? min[0] : max[0]) - x) * dx
       + ((dy >= 0 ? min[1] : max[1]) - y) * dy
       + ((dz >= 0 ? min[2] : max[2]) - z) * dz;
-    const level = sectorLevel(boxDistance(cell.box, x, y, z), fogDepth, policy, cell.level);
+    const distance = focus
+      ? Math.hypot(Math.max(min[0] - focus.x, 0, focus.x - max[0]), Math.max(min[2] - focus.z, 0, focus.z - max[2]))
+      : boxDistance(cell.box, x, y, z);
+    const level = sectorLevel(distance, focus ? distance : fogDepth, policy, cell.level);
     counts[level]++;
     if (level === cell.level) continue;
     cell.level = level;

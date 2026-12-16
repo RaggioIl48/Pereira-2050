@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { buildSectorCells, disposeSectorCells, updateSectorLevels } from "./sectorMeshes";
 import type { SectorLevel } from "./sectorLod";
-import { readSectorSettings } from "./sectorSettings";
+import { useEditorStore } from "../../state/editorStore";
+import { detailDistance, readSectorSettings } from "./sectorSettings";
 
 interface SectorMeshProps {
   name: string;
@@ -28,6 +29,7 @@ const forward = new THREE.Vector3();
  */
 export const SectorMesh: React.FC<SectorMeshProps> = ({ name, geometry, material, farDrop, receiveShadow, castShadow }) => {
   const settings = useMemo(() => readSectorSettings(), []);
+  const detail = useMemo(detailDistance, []);
   const groupRef = useRef<THREE.Group>(null);
   const counts = useRef<Record<SectorLevel, number>>({ near: 0, far: 0, hidden: 0 });
   const cells = useMemo(
@@ -45,16 +47,16 @@ export const SectorMesh: React.FC<SectorMeshProps> = ({ name, geometry, material
     group.userData.sectorStats = () => ({ cells: cells.length, cellSize: settings.cellSize, ...counts.current });
   }, [cells, settings]);
 
-  useFrame(({ camera, scene }) => {
+  useFrame(({ camera }) => {
     if (!cells.length) return;
     camera.getWorldPosition(viewer);
     camera.getWorldDirection(forward);
-    const fogFar = scene.fog instanceof THREE.Fog ? scene.fog.far : null;
+    const focus = useEditorStore.getState().cameraFocus ?? { x: 0, z: 0 };
     counts.current = updateSectorLevels(cells, viewer.x, viewer.y, viewer.z, {
-      hideBeyond: settings.hideBeyondFog ? fogFar : null,
-      farFrom: fogFar !== null && settings.farLevel && farDrop?.size ? settings.farFrom : null,
+      hideBeyond: settings.hideBeyondFog ? detail * 2 : null,
+      farFrom: settings.farLevel && farDrop?.size ? detail : null,
       hysteresis: HYSTERESIS,
-    }, forward);
+    }, forward, focus);
   });
 
   if (!settings.enabled) {

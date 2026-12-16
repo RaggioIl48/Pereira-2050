@@ -1,3 +1,4 @@
+import { detailDistance } from "./sectors/sectorSettings";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Edges } from "@react-three/drei";
@@ -479,19 +480,31 @@ export const BuildingsLayer: React.FC = () => {
   const selected = selectedId ? buildings.find((b) => b.id === selectedId) : undefined;
   const hovered =
     activeTool === "demolish" && hoverBuildingId ? buildings.find((b) => b.id === hoverBuildingId) : undefined;
+  const focus = useEditorStore((s) => s.cameraFocus);
+  const radius = useMemo(detailDistance, []);
+  const inRange = (key: string, size: number, limit: number) => {
+    const [i, j] = key.split(":").map(Number);
+    const x = focus?.x ?? 0;
+    const z = focus?.z ?? 0;
+    const dx = Math.max(i * size - x, 0, x - (i + 1) * size);
+    const dz = Math.max(j * size - z, 0, z - (j + 1) * size);
+    return Math.hypot(dx, dz) <= limit;
+  };
   const selectedNear = useMemo(() => (selected ? nearBuildings([selected], buildings) : []), [selected, buildings]);
   const hoveredNear = useMemo(() => (hovered ? nearBuildings([hovered], buildings) : []), [hovered, buildings]);
 
   return (
     <group name="buildings-layer">
-      {[...chunks].map(([key, chunk]) => (
+      {[...chunks].filter(([key]) => inRange(key, CHUNK_SIZE_M, radius * 2)).map(([key, chunk]) => (
         <BuildingChunk key={key} buildings={chunk} groundAt={groundAt} />
       ))}
-      {[...detailedChunks].map(([key, { chunk, near }]) => (
+      {[...detailedChunks].filter(([key]) => inRange(key, DETAIL_CHUNK_M, radius * 2)).map(([key, { chunk, near }]) => (
+        !inRange(key, DETAIL_CHUNK_M, radius) ?
+        <BuildingChunk key={`simple-${key}`} buildings={chunk} groundAt={groundAt} /> :
         <DetailedChunk key={`detail-${key}`} buildings={chunk} near={near} groundAt={groundAt} levelOf={levelOf} specOf={specOf} />
       ))}
       {plazaBuildings.length > 0 && <BuildingChunk buildings={plazaBuildings} groundAt={groundAt} plaza />}
-      {[...foundationChunks].map(([key, chunk]) => (
+      {[...foundationChunks].filter(([key]) => inRange(key, CHUNK_SIZE_M, radius)).map(([key, chunk]) => (
         <FoundationChunk key={`foundation-${key}`} buildings={chunk} groundAt={groundAt} />
       ))}
       {selected && !loadedIds.has(selected.id) && hasFoundation(selected) && (
