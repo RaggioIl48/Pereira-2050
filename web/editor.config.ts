@@ -4,7 +4,8 @@ import { cpSync, mkdtempSync, rmSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig, type Plugin } from "vite";
-import editor from "../vite.config";
+import react from "@vitejs/plugin-react";
+const editor = { plugins: [react()] };
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 import { tmpdir } from "node:os";

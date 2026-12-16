@@ -17,7 +17,7 @@ export interface SectorSettings {
 
 export const DEFAULT_SECTOR_SETTINGS: SectorSettings = {
   enabled: true,
-  cellSize: 500,
+  cellSize: 200,
   hideBeyondFog: true,
   farLevel: true,
   farFrom: 1500,
@@ -40,4 +40,9 @@ export function readSectorSettings(search: string = typeof window === "undefined
     farLevel: flag("sectorFar", DEFAULT_SECTOR_SETTINGS.farLevel),
     farFrom: DEFAULT_SECTOR_SETTINGS.farFrom,
   };
+}
+
+export function detailDistance(): number {
+  const value = Number(new URLSearchParams(window.location.search).get("alcance"));
+  return [300, 600, 1000].includes(value) ? value : 600;
 }
