@@ -3,6 +3,7 @@ const { readFile } = require("node:fs/promises");
 const path = require("node:path");
 
 const appUrl = "app://pereira/";
+const comprobar = process.argv.includes("--comprobar");
 const creditsUrl = "https://www.openstreetmap.org/copyright";
 const renderer = app.isPackaged
   ? path.join(process.resourcesPath, "mapa")
@@ -80,10 +81,44 @@ async function openMap() {
     event.preventDefault();
     if (url === creditsUrl) void shell.openExternal(creditsUrl);
   });
+  if (comprobar) {
+    window.webContents.session.webRequest.onBeforeRequest(
+      { urls: ["http://*/*", "https://*/*"] },
+      (_details, respond) => respond({ cancel: true }),
+    );
+  }
   await window.loadURL(appUrl);
+  if (comprobar) {
+    const result = await window.webContents.executeJavaScript(`
+      (async () => {
+        const find = (name) => document.querySelector('[data-testid="' + name + '"]');
+        const deadline = performance.now() + 80_000;
+        while (performance.now() < deadline) {
+          const error = find("world-error");
+          if (error) return error.textContent;
+          if (!find("world-loading") && document.querySelector("canvas") &&
+              find("student-places")?.options.length > 3) {
+            find("student-edit").click();
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            return find("student-tool-plant") ? null : "No se abrieron las herramientas";
+          }
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        return "La ciudad ampliada no terminó de cargar";
+      })()
+    `);
+    if (result) throw new Error(result);
+    console.log("Editor verificado: mapa ampliado local y herramientas de edición");
+    app.exit(42);
+  }
 }
 
 function showStartupError(error) {
+  if (comprobar) {
+    console.error(error);
+    app.exit(1);
+    return;
+  }
   dialog.showErrorBox("No se pudo abrir Pereira 2050", error.message);
   app.quit();
 }
