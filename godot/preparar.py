@@ -35,6 +35,29 @@ def prepare(dataset, side):
     
     
     places = [["Plaza de Bolívar",0,0],["Centro · Norte",0,-160],["Centro · Sur",0,160],["Centro · Oriente",160,0]]
+    exported = []
+    for building in world["buildings"]:
+        outline = building["footprint"]
+        xs = [point["x"] for point in outline]
+        zs = [point["z"] for point in outline]
+        x, z = (max(xs)+min(xs))/2, (max(zs)+min(zs))/2
+        width, depth = max(xs)-min(xs), max(zs)-min(zs)
+        if not width or not depth:
+            continue
+        exported.append({
+            **building, "position": {"x": x, "z": z}, "rotationDeg": 0,
+            "height": 25 if building["id"] == "bld_osm_w384169521" else building["height"],
+            "width": max(1, min(200, width)), "depth": max(1, min(200, depth)),
+            "footprint": [{"x": (pt["x"]-x)/width, "z": (pt["z"]-z)/depth} for pt in outline],
+        })
+    date = world["meta"]["fetchedAt"] + "T00:00:00.000Z"
+    proposal = {
+        "schemaVersion": 3,
+        "metadata": {**world["meta"], "createdAt": date, "updatedAt": date, "units": "m"},
+        "buildings": exported, "roads": world["roads"], "areas": world["areas"],
+        "junctions": world["junctions"], "waterways": world["rivers"], "props": [],
+    }
+    (project / f"zona-base-{side}.json").write_text(json.dumps(proposal), encoding="utf-8")
     data = {
         "dataset": world["meta"]["datasetId"],
         "minX": bounds["minX"],

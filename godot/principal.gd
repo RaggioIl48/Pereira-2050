@@ -7,6 +7,7 @@ const ARCHIVO_AJUSTES := "user://ajustes.cfg"
 const ARCHIVO_PROPUESTA := "user://propuesta-nativa.cfg"
 
 var lado := 720
+var intercambio := FileDialog.new()
 var fps := Label.new()
 var modo := 0
 var velocidad := 0.0
@@ -365,6 +366,12 @@ func crear_interfaz() -> void:
 	campos.add_child(selector_distancia)
 	contador.add_theme_font_size_override("font_size", 13)
 	campos.add_child(contador)
+	campos.add_child(boton("Exportar JSON", func(): elegir_archivo(true)))
+	campos.add_child(boton("Importar JSON", func(): elegir_archivo(false)))
+	intercambio.access = FileDialog.ACCESS_FILESYSTEM
+	intercambio.filters = PackedStringArray(["*.json ; Propuesta de Pereira"])
+	intercambio.file_selected.connect(procesar_archivo)
+	ui.add_child(intercambio)
 
 	var aviso := PanelContainer.new()
 	aviso.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -544,6 +551,8 @@ func editar_en(pantalla: Vector2) -> void:
 		seleccionado.clear()
 		return
 	detalle.text = "Altura del edificio" if encontrado.tipo == "Edificio" else "Anchura de la calle"
+	dimension.min_value = 2 if encontrado.tipo == "Calle" else 1
+	dimension.max_value = 40 if encontrado.tipo == "Calle" else 200
 	dimension.value = cambios.get(id, {}).get("dimension", encontrado.dimension)
 	inspector.show()
 
@@ -692,3 +701,88 @@ func _process(delta: float) -> void:
 			var siguiente := camino.sample_baked(minf(recorrido + 0.5, largo))
 			if auto.position.distance_to(siguiente) > 0.01:
 				auto.look_at(siguiente)
+
+
+func elegir_archivo(exportar: bool) -> void:
+	intercambio.file_mode = FileDialog.FILE_MODE_SAVE_FILE if exportar else FileDialog.FILE_MODE_OPEN_FILE
+	intercambio.title = "Exportar propuesta" if exportar else "Abrir propuesta de la misma zona"
+	intercambio.current_file = "pereira-%d.json" % lado if exportar else ""
+	intercambio.popup_centered_ratio(0.7)
+
+
+func procesar_archivo(ruta: String) -> void:
+	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://zona-base-%d.json" % lado))
+	if intercambio.file_mode == FileDialog.FILE_MODE_SAVE_FILE:
+		for grupo in ["buildings", "roads"]:
+			var campo := "height" if grupo == "buildings" else "width"
+			var salida := []
+			for elemento: Dictionary in base[grupo]:
+				var cambio: Dictionary = cambios.get(elemento.id, {})
+				if cambio.get("eliminado", false):
+					continue
+				elemento[campo] = cambio.get("dimension", elemento[campo])
+				salida.append(elemento)
+			base[grupo] = salida
+		var cruces := []
+		for cruce: Dictionary in base.junctions:
+			var miembros := []
+			for miembro: Dictionary in cruce.members:
+				if not cambios.get(miembro.roadId, {}).get("eliminado", false):
+					miembros.append(miembro)
+			if miembros.size() >= 2:
+				cruce.members = miembros
+				cruces.append(cruce)
+		base.junctions = cruces
+		for clave in cambios:
+			if cambios[clave].has("arbol"):
+				var punto: Vector2 = cambios[clave].arbol
+				base.props.append({"id": clave, "elementId": "arbol-guayacan-amarillo", "position": {"x": punto.x, "z": punto.y}, "rotationDeg": 0})
+		var archivo := FileAccess.open(ruta, FileAccess.WRITE)
+		if archivo == null:
+			estado.text = "Error al abrir el archivo"
+			return
+		archivo.store_string(JSON.stringify(base))
+		archivo.close()
+		estado.text = "Propuesta exportada"
+		return
+	var propuesta: Variant = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+	estado.text = "Archivo incompatible con esta zona"
+	if not propuesta is Dictionary or propuesta.get("schemaVersion") != 3 or not propuesta.get("metadata") is Dictionary:
+		return
+	if propuesta.metadata.get("datasetId") != base.metadata.datasetId:
+		return
+	var nuevos := {}
+	for grupo in ["buildings", "roads"]:
+		if not propuesta.get(grupo) is Array:
+			return
+		var campo := "height" if grupo == "buildings" else "width"
+		var por_id := {}
+		for elemento in propuesta[grupo]:
+			if not elemento is Dictionary or not elemento.get("id") is String or not elemento.get(campo) is float:
+				return
+			por_id[elemento.id] = elemento[campo]
+		for elemento: Dictionary in base[grupo]:
+			if not por_id.has(elemento.id):
+				nuevos[elemento.id] = {"eliminado": true}
+			elif por_id[elemento.id] != elemento[campo]:
+				var valor := float(por_id[elemento.id])
+				if valor < 1 or valor > 200 or (grupo == "roads" and (valor < 2 or valor > 40)):
+					return
+				nuevos[elemento.id] = {"dimension": valor}
+	if not propuesta.get("props", []) is Array:
+		return
+	for objeto in propuesta.get("props", []):
+		if not objeto is Dictionary or not objeto.get("position") is Dictionary:
+			return
+		if not objeto.position.get("x") is float or not objeto.position.get("z") is float:
+			return
+		var punto := Vector2(objeto.position.x, objeto.position.z)
+		if absf(punto.x) > lado / 2.0 or absf(punto.y) > lado / 2.0:
+			return
+		nuevos["arbol_%.2f_%.2f" % [punto.x, punto.y]] = {"arbol": punto}
+	pasado.append(cambios)
+	futuro.clear()
+	cambios = nuevos
+	elegir_herramienta("seleccionar")
+	aplicar_propuesta()
+	estado.text = "Se importaron alturas, anchos, demoliciones y árboles"
