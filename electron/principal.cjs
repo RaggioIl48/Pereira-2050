@@ -14,9 +14,13 @@ const contentTypes = {
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".bin": "application/octet-stream",
+  ".hdr": "application/octet-stream",
+  ".glb": "model/gltf-binary",
 };
-const staticFiles = new Set(["/index.html", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"]);
-const csp = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+const topLevelFiles = new Set(["index.html", "icon-192.png", "icon-512.png"]);
+const csp = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 app.setName("Pereira 2050");
 protocol.registerSchemesAsPrivileged([{
@@ -27,16 +31,24 @@ protocol.registerSchemesAsPrivileged([{
 async function getResource(request) {
   const { host, pathname } = new URL(request.url);
   if (request.method !== "GET" || host !== "pereira") return new Response(null, { status: 404 });
-  const resource = pathname === "/" ? "/index.html" : pathname;
-  if (!staticFiles.has(resource) && !/^\/assets\/[\w-]+\.(?:css|js|json)$/.test(resource)) {
+  let resource;
+  try {
+    resource = pathname === "/" ? "index.html" : decodeURIComponent(pathname.slice(1));
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  const segments = resource.split("/");
+  const allowed = topLevelFiles.has(resource) ||
+    (["assets", "data", "models", "textures"].includes(segments[0]) && segments.length > 1);
+  const contentType = contentTypes[path.extname(resource)];
+  if (!allowed || !contentType || segments.some((part) => !part || part === "." || part === ".." || /[\\:\0]/.test(part))) {
     return new Response(null, { status: 404 });
   }
-
   try {
-    const bytes = await readFile(path.join(renderer, resource.slice(1)));
+    const bytes = await readFile(path.join(renderer, ...segments));
     return new Response(bytes, {
       headers: {
-        "Content-Type": contentTypes[path.extname(resource)],
+        "Content-Type": contentType,
         "Content-Security-Policy": csp,
         "X-Content-Type-Options": "nosniff",
       },
@@ -48,7 +60,7 @@ async function getResource(request) {
 
 async function openMap() {
   const window = new BrowserWindow({
-    title: "Pereira 2050 · Plaza de Bolívar",
+    title: "Pereira 2050 · Editor urbano 3D",
     width: 1160,
     height: 800,
     minWidth: 640,

@@ -1,6 +1,6 @@
 # Pereira 2050 · Electron alfa
 
-Aplicación de escritorio en español para explorar la Plaza de Bolívar y sus alrededores. El mapa viene dentro del instalador y abre sin internet desde el primer inicio.
+Editor urbano 3D en español con el mapa ampliado y las herramientas de `main`. Incluye recorridos, edición de calles y edificios, guardado de propuestas y comparación. El mapa viene en el paquete y abre sin internet desde el primer inicio.
 
 ## Descargar e instalar
 
@@ -14,9 +14,9 @@ Abre la [ejecución de Electron alfa en GitHub Actions](https://github.com/Raggi
 
 GitHub Actions prueba la ejecución en Windows, Ubuntu y macOS con Apple Silicon. Para Mac Intel comprueba la arquitectura y la firma del paquete. Probamos ese ejecutable por separado con Rosetta en un Mac físico. Los instaladores son compilaciones de prueba con firma ad hoc en macOS y sin firma de distribuidor en Windows. El sistema operativo puede mostrar un aviso al abrirlos.
 
-## Explorar y ajustar
+## Explorar y editar
 
-Arrastra para girar, arrastra con el botón derecho para desplazar y usa la rueda para acercarte. **Volver a la plaza** restablece la vista. En **Ajustes**, puedes cambiar la calidad de imagen y la distancia de detalle. Al alejar un sector del punto que estás mirando, la aplicación libera de la memoria gráfica su geometría de edificios y calles. El relieve permanece visible y los ajustes se guardan en el equipo.
+Usa **Ir a un lugar** para recorrer la ciudad. Selecciona **Editar mi propuesta** para abrir las herramientas. Los ajustes gráficos y las funciones de edición son los mismos que en el editor de `main`.
 
 ## Ejecutar desde el código
 
@@ -30,4 +30,4 @@ npm run electron:start
 
 Para generar el instalador de tu sistema, ejecuta `npm run electron:package`. Se guarda en `electron/dist/`. Para ejecutar las pruebas de desarrollo, usa `npm run electron:build` y luego `npm run electron:test` en un entorno gráfico. En Linux sin escritorio se puede usar `xvfb-run -a npm run electron:test`.
 
-Electron comparte el mapa con [el prototipo instalable en navegador](../web/README.md). Consulta [las fuentes del mapa y el relieve](../ATRIBUCIONES.md).
+Consulta [las fuentes del mapa y el relieve](../ATRIBUCIONES.md).

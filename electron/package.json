@@ -1,7 +1,7 @@
 {
   "name": "pereira-2050-electron",
-  "version": "0.1.0-alpha.1",
-  "description": "Prototipo de escritorio de la Plaza de Bolívar de Pereira",
+  "version": "0.1.0-alpha.2",
+  "description": "Editor urbano 3D de Pereira",
   "private": true,
   "author": "Proyecto Pereira 2050",
   "license": "MIT",
