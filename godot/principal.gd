@@ -1,12 +1,12 @@
 extends Node3D
 
 const Geometria = preload("res://geometria.gd")
-const DISTANCIAS := [150.0, 240.0, 380.0]
+const DISTANCIAS := [300.0, 600.0, 1000.0]
 const RESOLUCIONES := [0.7, 1.0, 1.35]
 const ARCHIVO_AJUSTES := "user://ajustes.cfg"
 const ARCHIVO_PROPUESTA := "user://propuesta-nativa.cfg"
 
-var lado := 720
+var lado := 3000
 var intercambio := FileDialog.new()
 var fps := Label.new()
 var modo := 0
@@ -47,7 +47,7 @@ var boton_editar: Button
 
 func _ready() -> void:
 	comprobar = "--comprobar" in OS.get_cmdline_user_args()
-	lado = int(get_tree().get_meta("lado", 720))
+	lado = int(get_tree().get_meta("lado", 3000))
 	var contenido := FileAccess.get_file_as_string("res://zona-%d.json" % lado)
 	var datos = JSON.parse_string(contenido)
 	if not datos is Dictionary:
@@ -126,9 +126,15 @@ func cambiar_distancia(indice: int) -> void:
 
 func actualizar_sectores() -> void:
 	for celda: Vector2i in geometria.sectores:
-		var cerca: bool = geometria.distancia(celda, foco) <= DISTANCIAS[distancia]
+		var metros: float = geometria.distancia(celda, foco)
+		var cerca: bool = metros <= DISTANCIAS[distancia] * 2
+		var lejano: bool = metros > DISTANCIAS[distancia]
+		if cerca and sectores_activos.has(celda) and sectores_activos[celda].get_meta("lejano") != lejano:
+			sectores_activos[celda].free()
+			sectores_activos.erase(celda)
 		if cerca and not sectores_activos.has(celda):
-			var sector: MeshInstance3D = geometria.crear_sector(celda)
+			var sector: MeshInstance3D = geometria.crear_sector(celda, lejano)
+			sector.set_meta("lejano", lejano)
 			sectores_activos[celda] = sector
 			add_child(sector)
 		elif not cerca and sectores_activos.has(celda):
@@ -254,13 +260,13 @@ func crear_interfaz() -> void:
 	cabecera.add_child(aviso_datos)
 	cabecera.add_child(fps)
 	var escala := OptionButton.new()
-	for medida in [480, 720, 960]:
+	for medida in [3000, 3400, 3800]:
 		escala.add_item("Zona · %d m" % medida, medida)
-	escala.select([480, 720, 960].find(lado))
+	escala.select([3000, 3400, 3800].find(lado))
 	escala.item_selected.connect(func(indice: int):
 		guardar_propuesta()
 		if estado.text.begins_with("No se pudo"):
-			escala.select([480, 720, 960].find(lado))
+			escala.select([3000, 3400, 3800].find(lado))
 			return
 		get_tree().set_meta("lado", escala.get_item_id(indice))
 		get_tree().reload_current_scene.call_deferred())
@@ -359,7 +365,7 @@ func crear_interfaz() -> void:
 	selector_calidad.item_selected.connect(cambiar_calidad)
 	campos.add_child(selector_calidad)
 	campos.add_child(etiqueta("Distancia de detalle", 14))
-	for texto in ["Corta · 150 m", "Media · 240 m", "Larga · 380 m"]:
+	for texto in ["Corta · 300 m", "Media · 600 m", "Larga · 1000 m"]:
 		selector_distancia.add_item(texto)
 	selector_distancia.select(distancia)
 	selector_distancia.item_selected.connect(cambiar_distancia)
@@ -457,7 +463,7 @@ func comprobar_prototipo() -> void:
 		for argumento in OS.get_cmdline_user_args():
 			if argumento.begins_with("--captura="):
 				imagen.save_png(argumento.trim_prefix("--captura="))
-	if not verificar(geometria.datos.buildings.size() > 100 and lugares.size() >= 4 and geometria.datos.maxX == lado / 2, "No se cargó la ciudad ampliada."):
+	if not verificar(geometria.datos.buildings.size() > 100 and lugares.size() >= 4 and geometria.datos.maxX - geometria.datos.minX == lado, "No se cargó la ciudad ampliada."):
 		return
 	registrar("arbol_prueba", {"arbol": Vector2(10, 30)})
 	if not verificar(bosque.get_child_count() == 2, "No se plantó el árbol."):

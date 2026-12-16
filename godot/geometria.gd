@@ -128,7 +128,7 @@ func malla(superficie: SurfaceTool) -> MeshInstance3D:
 	return instancia
 
 
-func crear_sector(celda: Vector2i) -> MeshInstance3D:
+func crear_sector(celda: Vector2i, lejano: bool = false) -> MeshInstance3D:
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
 	superficie.set_smooth_group(-1)
@@ -149,6 +149,12 @@ func crear_sector(celda: Vector2i) -> MeshInstance3D:
 		if cambio.get("eliminado", false):
 			continue
 		var puntos: Array = edificio[2]
+		if lejano:
+			var caja := Rect2(Vector2(puntos[0], puntos[1]), Vector2.ZERO)
+			for k in range(2, puntos.size(), 2):
+				caja = caja.expand(Vector2(puntos[k], puntos[k+1]))
+			puntos = [caja.position.x, caja.position.y, caja.end.x, caja.position.y,
+				caja.end.x, caja.end.y, caja.position.x, caja.end.y]
 		var niveles := PackedFloat32Array()
 		for i in range(0, puntos.size(), 2):
 			niveles.append(altura(float(puntos[i]), float(puntos[i + 1])))

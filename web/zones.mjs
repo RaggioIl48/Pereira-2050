@@ -7,9 +7,9 @@ export function buildZones(destination) {
   const terrain = readFileSync(new URL("terrain.bin", source));
   const { cols, cellSize } = world.terrain;
   const { minX, minZ } = world.meta.bounds;
-  for (const side of [480, 720, 960]) {
+  for (const side of [3000, 3400, 3800]) {
     const radius = side / 2;
-    const inside = ({x, z}) => Math.abs(x) <= radius && Math.abs(z) <= radius;
+    const inside = ({x, z}) => Math.abs(x + 100) <= radius && Math.abs(z - 900) <= radius;
     const buildings = world.buildings.filter(b => b.footprint.length >= 3 && b.footprint.every(inside));
     const areas = world.areas.filter(a => a.polygon.every(inside));
     const rivers = world.rivers.filter(r => r.points.every(inside));
@@ -43,15 +43,15 @@ export function buildZones(destination) {
     const heights = Buffer.alloc(size * size * 2);
     for (let row = 0; row < size; row++) {
       for (let col = 0; col < size; col++) {
-        const x = col - (radius + minX) / cellSize;
-        const z = row - (radius + minZ) / cellSize;
+        const x = col - (radius + 100 + minX) / cellSize;
+        const z = row - (radius - 900 + minZ) / cellSize;
         const i = Math.floor(x), j = Math.floor(z);
         const sample = (a,b) => terrain.readInt16LE(2 * (b * cols + a));
         const line = b => sample(i,b) + (x-i) * (sample(i+1,b) - sample(i,b));
         heights.writeInt16LE(Math.round(line(j) + (z-j) * (line(j+1)-line(j))), 2 * (row * size + col));
       }
     }
-    const bounds = {minX:-radius, minZ:-radius, maxX:radius, maxZ:radius};
+    const bounds = {minX:-radius-100, minZ:900-radius, maxX:radius-100, maxZ:900+radius};
     const meta = {...world.meta, bounds, name:"Plaza de Bolívar · " + side + " m", datasetId:"plaza-" + side};
     delete meta.bbox;
     const folder = join(destination, "plaza-" + side);

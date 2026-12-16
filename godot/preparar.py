@@ -81,6 +81,6 @@ def prepare(dataset, side):
 
 with tempfile.TemporaryDirectory() as directory:
     subprocess.run(["node", "web/generate-zones.mjs", directory], cwd=root, check=True)
-    for side in (480, 720, 960):
+    for side in (3000, 3400, 3800):
         prepare(Path(directory) / f"plaza-{side}", side)
 copyfile(root / "web/public/icon-512.png", project / "icono.png")
