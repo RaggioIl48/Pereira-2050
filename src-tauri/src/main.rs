@@ -20,7 +20,7 @@ fn resultado_prueba(
         eprintln!("{error}");
         app.exit(1);
     } else {
-        println!("Mapa nativo verificado: carga local, ajustes y descarga de sectores");
+        println!("Editor verificado: ciudad ampliada y herramientas de edición");
         app.exit(42);
     }
     Ok(())
@@ -36,7 +36,7 @@ fn main() {
             let handle = app.handle().clone();
             let mut ventana =
                 WebviewWindowBuilder::new(app, "principal", WebviewUrl::App("index.html".into()))
-                    .title("Pereira 2050 · Plaza de Bolívar")
+                    .title("Pereira 2050 · Editor urbano 3D")
                     .inner_size(1160.0, 800.0)
                     .min_inner_size(640.0, 520.0)
                     .on_navigation(move |url| {

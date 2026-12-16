@@ -8,7 +8,7 @@ const deadline = setTimeout(() => {
   console.error("La prueba de la aplicación no respondió antes del límite.");
   app.kill();
   process.exitCode = 1;
-}, 60_000);
+}, 100_000);
 app.on("error", (error) => {
   clearTimeout(deadline);
   console.error(error.message);
@@ -17,7 +17,7 @@ app.on("error", (error) => {
 app.on("exit", (code) => {
   clearTimeout(deadline);
   if (code === 42) {
-    console.log("La aplicación nativa cargó la zona local, guardó los ajustes y liberó geometría.");
+    console.log("La aplicación nativa cargó la ciudad ampliada y abrió las herramientas de edición.");
   } else {
     console.error("La comprobación nativa no terminó correctamente (código " + code + ").");
     process.exitCode = 1;

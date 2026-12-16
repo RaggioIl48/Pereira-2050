@@ -1,6 +1,6 @@
 # Pereira 2050 · Tauri alfa
 
-Aplicación de escritorio en español para explorar la Plaza de Bolívar y sus alrededores. El mapa viene incluido y abre sin conexión desde el primer inicio.
+Editor urbano 3D en español con el mapa ampliado y las herramientas de `main`. Incluye recorridos, edición de calles y edificios, guardado de propuestas y comparación. El mapa viene en el paquete y abre sin internet desde el primer inicio.
 
 ## Instalar
 
@@ -14,9 +14,9 @@ En [GitHub Actions](https://github.com/RaggioIl48/Pereira-2050/actions/workflows
 
 Es una compilación alfa. Windows y macOS pueden mostrar un aviso de firma al abrirla.
 
-## Explorar
+## Explorar y editar
 
-Arrastra para girar, usa el botón derecho para desplazar y la rueda para acercar. **Volver a la plaza** restablece la vista. En **Ajustes** puedes elegir la calidad de imagen y la distancia de detalle. Al desplazar la vista, la aplicación libera la geometría de los sectores lejanos. El relieve base permanece visible y los ajustes se guardan en el equipo.
+Usa **Ir a un lugar** para recorrer la ciudad. Selecciona **Editar mi propuesta** para abrir las herramientas. Los ajustes gráficos y las funciones de edición son los mismos que en el editor de `main`.
 
 ## Compilar y comprobar
 
@@ -30,4 +30,4 @@ npm run tauri:build -- --bundles <formato>
 
 Usa `nsis` en Windows, `dmg` en macOS o `deb` en Ubuntu. Los instaladores se guardan en `src-tauri/target/release/bundle/`. Para generar un ejecutable sin instalador usa `npm run tauri:build -- --no-bundle`.
 
-La prueba `npm run tauri:test -- <ruta-al-ejecutable>` verifica la carga local, la persistencia de ajustes y la liberación de memoria gráfica directamente en el webview de Tauri. Consulta [las fuentes del mapa](../ATRIBUCIONES.md).
+La prueba `npm run tauri:test -- <ruta-al-ejecutable>` verifica la carga de la ciudad ampliada y la apertura de las herramientas de edición directamente en el webview de Tauri. Consulta [las fuentes del mapa](../ATRIBUCIONES.md).

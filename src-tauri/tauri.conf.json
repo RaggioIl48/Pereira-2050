@@ -11,14 +11,14 @@
     "windows": [],
     "withGlobalTauri": true,
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     }
   },
   "bundle": {
     "active": true,
     "category": "Education",
-    "shortDescription": "Maqueta 3D de la Plaza de Bolívar",
-    "longDescription": "Explora la Plaza de Bolívar de Pereira y sus alrededores en una maqueta 3D que abre sin conexión.",
+    "shortDescription": "Editor urbano 3D de Pereira",
+    "longDescription": "Explora y edita la maqueta urbana ampliada de Pereira sin conexión.",
     "licenseFile": "../LICENSE",
     "icon": [
       "icons/32x32.png",
