@@ -33,6 +33,7 @@ export const App: React.FC = () => {
           <h1 className="app-title">Pereira 3D</h1>
         </div>
         <div className="header-disclaimer">{metadata.disclaimer}</div>
+        <ZoneControls />
       </header>
 
       {/* Main workspace: full-size 3D canvas; every panel floats over it */}
@@ -80,3 +81,44 @@ export const App: React.FC = () => {
     </div>
   );
 };
+
+function ZoneControls() {
+  const [fps, setFps] = React.useState("—");
+  const side = new URLSearchParams(location.search).get("zona") ?? (import.meta.env.VITE_ZONAS === "1" ? "3000" : "full");
+  React.useEffect(() => {
+    let start = performance.now();
+    let count = 0;
+    let handle = 0;
+    function frame(now: number) {
+      count++;
+      if (now - start >= 1000) {
+        setFps(String(Math.round(1000 * count / (now - start))));
+        count = 0;
+        start = now;
+      }
+      handle = requestAnimationFrame(frame);
+    }
+    handle = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(handle);
+  }, []);
+  return <label style={{whiteSpace:"nowrap", marginLeft:"auto"}}>
+    {fps} FPS · Zona{" "}
+    <select value={side} onChange={event => {
+      if (!confirm("Guarda tu propuesta antes de cambiar de zona. ¿Continuar?")) return;
+      const url = new URL(location.href);
+      url.searchParams.set("zona", event.target.value);
+      location.assign(url.href);
+    }}>
+      {import.meta.env.VITE_ZONAS !== "1" && <option value="full">Ciudad completa</option>}
+      {[3000,3400,3800].map(size => <option key={size} value={size}>{size} m</option>)}
+    </select>
+    <select aria-label="Distancia de detalle" defaultValue={new URLSearchParams(location.search).get("alcance") ?? "600"} onChange={event => {
+      if (!confirm("Guarda la propuesta antes de recargar. ¿Continuar?")) return;
+      const url = new URL(location.href);
+      url.searchParams.set("alcance", event.target.value);
+      location.assign(url.href);
+    }}>
+      {[300,600,1000].map(d => <option key={d} value={d}>Detalle {d} m</option>)}
+    </select>
+  </label>;
+}
