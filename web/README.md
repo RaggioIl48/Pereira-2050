@@ -1,10 +1,12 @@
-# Pereira 2050 · Aplicación web
+# Pereira 2050 · Aplicación web instalable
 
-Prototipo de escritorio en español para explorar un recorte de 720 × 720 metros alrededor de la Plaza de Bolívar. Funciona con Chrome o Edge en Windows, macOS y Linux con WebGL 2. Usa la aplicación instalada o una pestaña del navegador.
+## Editor completo para esta plataforma
+
+Esta aplicación abre la ciudad ampliada con la interfaz y las herramientas de `main`. Incluye recorridos, tráfico, edición urbana, guardado de propuestas y comparación con la ciudad de referencia.
 
 ## Abrir e instalar
 
-Desde la raíz del repositorio, con Node.js 24:
+Con Node.js 24:
 
 ```sh
 npm ci
@@ -12,22 +14,8 @@ npm run web:build
 npm run web:preview
 ```
 
-Abre http://127.0.0.1:4175/ y pulsa **Instalar**. También se puede instalar desde el menú de Chrome o Edge. La primera apertura necesita acceso al servidor. Cuando el mapa indique **Disponible sin conexión**, podrás volver a abrir la zona sin conexión con el mismo perfil del navegador.
+Abre http://127.0.0.1:4175/ en Chrome o Edge y usa la opción de instalación del navegador. Funciona en Windows, macOS y Linux con WebGL 2. Para alojarla, sirve `web/dist/` desde la raíz de un sitio HTTPS.
 
-Para compartir la aplicación en la red, sirve el contenido de `web/dist/` mediante HTTPS. No se requiere un servidor de aplicación ni una cuenta de usuario. Para desarrollo, usa `npm run web:dev`.
+La primera visita descarga el editor, el mapa y los recursos gráficos. Una vez que el navegador termina de guardar los recursos, el editor vuelve a abrir sin conexión en el mismo perfil. Las propuestas se guardan en ese perfil. Usa la opción de descargar la propuesta para conservar un archivo independiente.
 
-## Explorar la zona
-
-Arrastra para girar, arrastra con el botón derecho para desplazar y usa la rueda para acercarte. **Volver a la plaza** recupera la vista inicial. En **Ajustes**, la calidad cambia la resolución del mapa y la distancia determina cuántos sectores tienen edificios y calles detalladas. Al alejarse del punto que estás mirando, se libera la geometría de los sectores lejanos. El relieve básico de la zona sigue visible. Los ajustes se conservan en el navegador.
-
-## Pruebas y datos
-
-```sh
-npx playwright install chromium
-npm run web:build
-npm run web:test
-```
-
-Las pruebas comprueban la carga de la escena, la liberación de geometría, que Chromium reconoce la instalación y que la zona vuelve a abrir sin conexión. El flujo de GitHub Actions define una ejecución en Windows, macOS y Linux.
-
-El recorte usa los datos de OpenStreetMap y el relieve Mapzen ya incluidos en el repositorio. Ejecuta `node web/scripts/generar-zona.mjs` para regenerarlo a partir de esos datos. Consulta [las atribuciones](../ATRIBUCIONES.md). La geometría y las alturas son aproximadas.
+`npm run web:test` comprueba la instalación y que la ciudad ampliada y las herramientas abren sin conexión.

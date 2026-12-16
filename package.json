@@ -13,9 +13,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "data:build": "vite-node scripts/build-pereira-data.ts",
-    "web:dev": "vite --config web/vite.config.ts",
-    "web:build": "tsc -p web/tsconfig.json && vite build --config web/vite.config.ts",
-    "web:preview": "vite preview --config web/vite.config.ts --host 127.0.0.1 --port 4175 --strictPort",
+    "web:dev": "vite --config web/editor.config.ts",
+    "web:build": "tsc && vite build --config web/editor.config.ts",
+    "web:preview": "vite preview --config web/editor.config.ts --host 127.0.0.1 --port 4175 --strictPort",
     "web:test": "playwright test --config web/playwright.config.ts"
   },
   "dependencies": {

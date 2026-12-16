@@ -2,25 +2,9 @@
 
 Pereira 2050 es una maqueta educativa e interactiva de Pereira, Colombia. Permite recorrer la ciudad en 3D y ensayar propuestas urbanas modificando calles, edificios y elementos del espacio público. El proyecto incluye terreno, datos geográficos, modelos y texturas para explorar la ciudad desde el navegador.
 
-## Diferencias entre las versiones
+## Editor completo en esta rama
 
-**Esta rama contiene el prototipo web instalable.** Permite probar la zona con el navegador que ya tiene el equipo. Consulta la [guía de instalación y uso](web/README.md).
-
-| Rama | Qué la distingue | Cómo se usa |
-| --- | --- | --- |
-| [`main`](https://github.com/RaggioIl48/Pereira-2050/tree/main) | Editor urbano completo con React y Three.js. Incluye una zona más extensa de Pereira, edición de calles y edificios, tráfico y propuestas guardadas. | Desde un navegador con WebGL 2 en Windows, macOS o Linux. |
-| [`aplicacion-web`](https://github.com/RaggioIl48/Pereira-2050/tree/aplicacion-web) | Prototipo web instalable que utiliza el navegador del equipo. Guarda la aplicación y la zona para abrirlas sin conexión después de la primera descarga. | Se instala desde Chrome o Edge en Windows, macOS o Linux. |
-| [`electron-alpha`](https://github.com/RaggioIl48/Pereira-2050/tree/electron-alpha) | Empaqueta el prototipo web junto con Chromium. Incluye el navegador dentro de la aplicación y el mapa está disponible desde el primer inicio sin conexión. | Instalador `.exe` para Windows x64, `.dmg` separados para Mac Intel y Apple Silicon, y `.deb` para Ubuntu/Debian x64. |
-| [`tauri-alpha`](https://github.com/RaggioIl48/Pereira-2050/tree/tauri-alpha) | Empaqueta el mismo prototipo web con una base en Rust y el visor web del sistema. El mapa viene incluido. Aprovecha WebView2 en Windows, WKWebView en macOS y WebKitGTK en Linux. | Instalador `.exe` para Windows x64, `.dmg` universal para Mac y `.deb` para Ubuntu/Debian x64. Puede requerir instalar componentes del visor web. |
-| [`godot-alpha`](https://github.com/RaggioIl48/Pereira-2050/tree/godot-alpha) | Recrea la escena y la interfaz con controles nativos de Godot y el renderizador Compatibility. Incluye el mapa y funciona sin conexión desde el primer inicio. | Ejecutable para Windows x64, aplicación universal para Mac y ejecutable para Linux x64, distribuidos en archivos comprimidos. |
-
-Los cuatro prototipos de aplicación se centran en una zona de 720 × 720 metros alrededor de la Plaza de Bolívar. Comparten cámara para girar, desplazar y acercar, ajustes de calidad y distancia de detalle, guardado de preferencias y liberación de la geometría de sectores lejanos. Su interfaz es simplificada. Las funciones completas de edición urbana y propuestas corresponden al editor de `main`.
-
-La web instalable, Electron y Tauri reutilizan la interfaz y la escena web del prototipo. Godot mantiene una implementación nativa. El tamaño de descarga depende de los componentes incluidos y el rendimiento gráfico también depende del equipo, el motor y los ajustes. Estas diferencias de arquitectura por sí solas no establecen cuál obtiene más FPS.
-
-## Prototipo instalable de la Plaza de Bolívar
-
-La rama `aplicacion-web` incluye una vista 3D ligera con ajustes gráficos y acceso sin conexión. Para probarla, sigue la [guía de la aplicación web](web/README.md).
+Esta aplicación usa directamente el editor urbano de [`main`](https://github.com/RaggioIl48/Pereira-2050/tree/main) y se instala desde Chrome o Edge y guarda el mapa para abrirlo sin conexión. Consulta la [guía de esta versión](web/README.md) para abrirla en Windows, macOS o Linux.
 
 ## Ejecutar en tu equipo
 
