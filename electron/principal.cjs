@@ -78,6 +78,8 @@ async function openMap() {
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, url) => {
+    const target = new URL(url);
+    if (target.protocol === "app:" && target.host === "pereira" && target.pathname === "/") return;
     event.preventDefault();
     if (url === creditsUrl) void shell.openExternal(creditsUrl);
   });
