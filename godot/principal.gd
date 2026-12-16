@@ -6,6 +6,12 @@ const RESOLUCIONES := [0.7, 1.0, 1.35]
 const ARCHIVO_AJUSTES := "user://ajustes.cfg"
 const ARCHIVO_PROPUESTA := "user://propuesta-nativa.cfg"
 
+var lado := 720
+var fps := Label.new()
+var modo := 0
+var velocidad := 0.0
+var trafico := Node3D.new()
+var rutas: Array = []
 var geometria: RefCounted
 var sectores_activos: Dictionary = {}
 var camara := Camera3D.new()
@@ -40,7 +46,8 @@ var boton_editar: Button
 
 func _ready() -> void:
 	comprobar = "--comprobar" in OS.get_cmdline_user_args()
-	var contenido := FileAccess.get_file_as_string("res://zona.json")
+	lado = int(get_tree().get_meta("lado", 720))
+	var contenido := FileAccess.get_file_as_string("res://zona-%d.json" % lado)
 	var datos = JSON.parse_string(contenido)
 	if not datos is Dictionary:
 		push_error("No se pudo leer la zona de Pereira.")
@@ -49,6 +56,8 @@ func _ready() -> void:
 	geometria = Geometria.new(datos)
 	lugares = datos.places
 	add_child(bosque)
+	add_child(trafico)
+	preparar_trafico(datos.roads)
 	cargar_propuesta()
 	Engine.max_fps = 60
 	add_child(geometria.crear_terreno())
@@ -135,7 +144,14 @@ func actualizar_vista() -> void:
 	foco.y = clampf(foco.y, geometria.origen.y, geometria.limite.y)
 	var objetivo := Vector3(foco.x, geometria.altura(foco.x, foco.y), foco.y)
 	camara.position = objetivo + Vector3(sin(giro) * cos(inclinacion), sin(inclinacion), cos(giro) * cos(inclinacion)) * zoom
-	camara.look_at(objetivo)
+	if modo == 1:
+		camara.position = objetivo + Vector3.UP * zoom
+		camara.look_at(objetivo, Vector3.FORWARD)
+	elif modo >= 2:
+		camara.position = objetivo + Vector3.UP * (1.7 if modo == 2 else 2.3)
+		camara.look_at(camara.position + Vector3(-sin(giro), -0.08, -cos(giro)))
+	else:
+		camara.look_at(objetivo)
 	actualizar_sectores()
 
 
@@ -235,6 +251,19 @@ func crear_interfaz() -> void:
 	aviso_datos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	aviso_datos.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	cabecera.add_child(aviso_datos)
+	cabecera.add_child(fps)
+	var escala := OptionButton.new()
+	for medida in [480, 720, 960]:
+		escala.add_item("Zona · %d m" % medida, medida)
+	escala.select([480, 720, 960].find(lado))
+	escala.item_selected.connect(func(indice: int):
+		guardar_propuesta()
+		if estado.text.begins_with("No se pudo"):
+			escala.select([480, 720, 960].find(lado))
+			return
+		get_tree().set_meta("lado", escala.get_item_id(indice))
+		get_tree().reload_current_scene.call_deferred())
+	cabecera.add_child(escala)
 	barra.add_child(cabecera)
 	ui.add_child(barra)
 
@@ -251,6 +280,18 @@ func crear_interfaz() -> void:
 		foco = Vector2(lugar[1], lugar[2])
 		actualizar_vista())
 	nombre.add_child(destino)
+	var vista := OptionButton.new()
+	for opcion in ["Órbita", "Vista superior", "Caminar", "Conducir"]:
+		vista.add_item(opcion)
+	vista.item_selected.connect(func(indice: int):
+		modo = indice
+		velocidad = 0
+		actualizar_vista())
+	nombre.add_child(vista)
+	var mostrar := boton("Tráfico", func(): trafico.visible = not trafico.visible)
+	mostrar.toggle_mode = true
+	mostrar.button_pressed = true
+	nombre.add_child(mostrar)
 	boton_editar = boton("Editar mi propuesta", alternar_edicion)
 	nombre.add_child(boton_editar)
 	nombre.add_child(panel_editor)
@@ -409,7 +450,7 @@ func comprobar_prototipo() -> void:
 		for argumento in OS.get_cmdline_user_args():
 			if argumento.begins_with("--captura="):
 				imagen.save_png(argumento.trim_prefix("--captura="))
-	if not verificar(geometria.datos.buildings.size() > 20_000 and lugares.size() > 5, "No se cargó la ciudad ampliada."):
+	if not verificar(geometria.datos.buildings.size() > 100 and lugares.size() >= 4 and geometria.datos.maxX == lado / 2, "No se cargó la ciudad ampliada."):
 		return
 	registrar("arbol_prueba", {"arbol": Vector2(10, 30)})
 	if not verificar(bosque.get_child_count() == 2, "No se plantó el árbol."):
@@ -586,7 +627,7 @@ func aplicar_propuesta() -> void:
 
 
 func ruta_propuesta() -> String:
-	return "user://propuesta-prueba.cfg" if comprobar else ARCHIVO_PROPUESTA
+	return "user://propuesta-prueba.cfg" if comprobar else "user://plaza-%d.cfg" % lado
 
 
 func cargar_propuesta() -> void:
@@ -603,3 +644,51 @@ func guardar_propuesta() -> void:
 	archivo.set_value("propuesta", "cambios", cambios)
 	var resultado := archivo.save(ruta_propuesta())
 	estado.text = "Propuesta guardada en este equipo" if resultado == OK else "No se pudo guardar la propuesta"
+
+
+func preparar_trafico(calles: Array) -> void:
+	var forma := BoxMesh.new()
+	forma.size = Vector3(1.7, 1.4, 3.6)
+	var pintura := StandardMaterial3D.new()
+	pintura.albedo_color = Color("#df812c")
+	forma.material = pintura
+	for calle: Array in calles:
+		if calle[1] == 1 or calle[2].size() < 12:
+			continue
+		var camino := Curve3D.new()
+		var puntos: Array = calle[2]
+		camino.add_point(geometria.punto_suelo(Vector2(puntos[0], puntos[1]), 1.1))
+		for i in range(2, puntos.size(), 4):
+			camino.add_point(geometria.punto_suelo(Vector2(puntos[i], puntos[i+1]), 1.1))
+		if camino.get_baked_length() < 60:
+			continue
+		var auto := MeshInstance3D.new()
+		auto.mesh = forma
+		trafico.add_child(auto)
+		rutas.append([camino, auto, calle[3], 0.0])
+		if rutas.size() >= 24:
+			break
+
+
+func _process(delta: float) -> void:
+	fps.text = "%d FPS" % Engine.get_frames_per_second()
+	if modo >= 2 and not dimension.has_focus():
+		var avance := float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
+		var giro_tecla := float(Input.is_physical_key_pressed(KEY_A)) - float(Input.is_physical_key_pressed(KEY_D))
+		giro += giro_tecla * delta * 1.5
+		velocidad = move_toward(velocidad, avance * (4.0 if modo == 2 else 16.0), delta * 10.0)
+		if velocidad != 0 or giro_tecla != 0:
+			foco -= Vector2(sin(giro), cos(giro)) * velocidad * delta
+			actualizar_vista()
+	if trafico.visible:
+		for ruta: Array in rutas:
+			var camino: Curve3D = ruta[0]
+			var auto: MeshInstance3D = ruta[1]
+			var largo := camino.get_baked_length()
+			ruta[3] = fmod(float(ruta[3]) + delta * 7.0, 2 * largo)
+			var recorrido := pingpong(float(ruta[3]), largo)
+			auto.position = camino.sample_baked(recorrido)
+			auto.visible = not geometria.modificaciones.get(ruta[2], {}).get("eliminado", false)
+			var siguiente := camino.sample_baked(minf(recorrido + 0.5, largo))
+			if auto.position.distance_to(siguiente) > 0.01:
+				auto.look_at(siguiente)

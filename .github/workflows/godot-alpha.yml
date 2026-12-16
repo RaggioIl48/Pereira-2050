@@ -22,6 +22,9 @@ jobs:
           - { os: ubuntu-24.04, plataforma: Linux-x64, preset: Linux, export: Linux/Pereira2050.x86_64 }
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
