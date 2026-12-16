@@ -4,6 +4,7 @@ const Geometria = preload("res://geometria.gd")
 const DISTANCIAS := [150.0, 240.0, 380.0]
 const RESOLUCIONES := [0.7, 1.0, 1.35]
 const ARCHIVO_AJUSTES := "user://ajustes.cfg"
+const ARCHIVO_PROPUESTA := "user://propuesta-nativa.cfg"
 
 var geometria: RefCounted
 var sectores_activos: Dictionary = {}
@@ -20,6 +21,21 @@ var selector_calidad := OptionButton.new()
 var selector_distancia := OptionButton.new()
 var comprobar := false
 var liberados := 0
+var lugares: Array = []
+var cambios: Dictionary = {}
+var pasado: Array[Dictionary] = []
+var futuro: Array[Dictionary] = []
+var seleccionado: Dictionary = {}
+var herramienta := "seleccionar"
+var editando := false
+var referencia := false
+var clic_inicial := Vector2.ZERO
+var panel_editor := VBoxContainer.new()
+var inspector := PanelContainer.new()
+var detalle := Label.new()
+var dimension := SpinBox.new()
+var bosque := Node3D.new()
+var boton_editar: Button
 
 
 func _ready() -> void:
@@ -31,16 +47,20 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	geometria = Geometria.new(datos)
+	lugares = datos.places
+	add_child(bosque)
+	cargar_propuesta()
 	Engine.max_fps = 60
 	add_child(geometria.crear_terreno())
 	add_child(camara)
 	camara.fov = 45
-	camara.far = 1400
+	camara.far = 13000
 	iluminar()
 	cargar_ajustes()
 	crear_interfaz()
 	aplicar_calidad()
 	actualizar_vista()
+	aplicar_propuesta()
 	if comprobar:
 		call_deferred("comprobar_prototipo")
 
@@ -111,8 +131,8 @@ func actualizar_sectores() -> void:
 
 
 func actualizar_vista() -> void:
-	foco.x = clampf(foco.x, -348, 348)
-	foco.y = clampf(foco.y, -348, 348)
+	foco.x = clampf(foco.x, geometria.origen.x, geometria.limite.x)
+	foco.y = clampf(foco.y, geometria.origen.y, geometria.limite.y)
 	var objetivo := Vector3(foco.x, geometria.altura(foco.x, foco.y), foco.y)
 	camara.position = objetivo + Vector3(sin(giro) * cos(inclinacion), sin(inclinacion), cos(giro) * cos(inclinacion)) * zoom
 	camara.look_at(objetivo)
@@ -128,6 +148,12 @@ func volver_a_plaza() -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
+		if evento.pressed:
+			clic_inicial = evento.position
+		elif editando and evento.position.distance_to(clic_inicial) < 5.0:
+			editar_en(evento.position)
+		return
 	if evento is InputEventMouseButton and evento.pressed:
 		if evento.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom = maxf(45, zoom * 0.9)
@@ -189,37 +215,88 @@ func crear_interfaz() -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tema := Theme.new()
 	tema.default_font_size = 16
-	tema.set_color("font_color", "Label", Color("#f4f4ea"))
+	tema.set_color("font_color", "Label", Color("#0f172a"))
 	for tipo in ["Button", "OptionButton"]:
-		tema.set_stylebox("normal", tipo, estilo(Color("#26423a")))
-		tema.set_stylebox("hover", tipo, estilo(Color("#345448")))
-		tema.set_stylebox("pressed", tipo, estilo(Color("#43644e")))
+		tema.set_stylebox("normal", tipo, estilo(Color("#e2e8f0")))
+		tema.set_stylebox("hover", tipo, estilo(Color("#bae6fd")))
+		tema.set_stylebox("pressed", tipo, estilo(Color("#7dd3fc")))
+		for color in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			tema.set_color(color, tipo, Color("#0f172a"))
 	ui.theme = tema
 	capa.add_child(ui)
 
 	var barra := PanelContainer.new()
 	barra.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	barra.offset_bottom = 54
-	barra.add_theme_stylebox_override("panel", estilo(Color("#172b28")))
-	barra.add_child(etiqueta("Pereira 2050", 20))
+	barra.offset_bottom = 42
+	barra.add_theme_stylebox_override("panel", estilo(Color("#f8fafc")))
+	var cabecera := HBoxContainer.new()
+	cabecera.add_child(etiqueta("Pereira 3D", 20))
+	var aviso_datos := etiqueta("Maqueta aproximada · datos abiertos", 13)
+	aviso_datos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aviso_datos.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cabecera.add_child(aviso_datos)
+	barra.add_child(cabecera)
 	ui.add_child(barra)
 
 	var zona := PanelContainer.new()
 	zona.position = Vector2(16, 72)
-	zona.add_theme_stylebox_override("panel", estilo(Color("#172b28")))
+	zona.add_theme_stylebox_override("panel", estilo(Color("#f8fafc")))
 	var nombre := VBoxContainer.new()
-	nombre.add_child(etiqueta("Centro de Pereira", 13))
-	nombre.add_child(etiqueta("Plaza de Bolívar", 25))
-	nombre.add_child(boton("Volver a la plaza", volver_a_plaza))
+	nombre.add_child(etiqueta("Ir a un lugar", 14))
+	var destino := OptionButton.new()
+	for lugar: Array in lugares:
+		destino.add_item(str(lugar[0]))
+	destino.item_selected.connect(func(indice: int):
+		var lugar: Array = lugares[indice]
+		foco = Vector2(lugar[1], lugar[2])
+		actualizar_vista())
+	nombre.add_child(destino)
+	boton_editar = boton("Editar mi propuesta", alternar_edicion)
+	nombre.add_child(boton_editar)
+	nombre.add_child(panel_editor)
+	panel_editor.hide()
+	panel_editor.add_child(boton("Elegir edificio o calle", func(): elegir_herramienta("seleccionar")))
+	panel_editor.add_child(boton("Plantar árbol", func(): elegir_herramienta("plantar")))
+	panel_editor.add_child(boton("Demoler", func(): elegir_herramienta("demoler")))
+	var historial := HBoxContainer.new()
+	historial.add_child(boton("Deshacer", deshacer))
+	historial.add_child(boton("Rehacer", rehacer))
+	panel_editor.add_child(historial)
+	var comparar := boton("Ver ciudad de referencia", func():
+		if editando:
+			alternar_edicion()
+		referencia = not referencia
+		aplicar_propuesta()
+		estado.text = "Ciudad de referencia" if referencia else "Mi propuesta")
+	comparar.toggle_mode = true
+	nombre.add_child(comparar)
+	nombre.add_child(boton("Guardar propuesta", guardar_propuesta))
 	zona.add_child(nombre)
 	ui.add_child(zona)
+
+	inspector.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	inspector.offset_left = -278
+	inspector.offset_right = -16
+	inspector.offset_top = 148
+	inspector.add_theme_stylebox_override("panel", estilo(Color("#f8fafc")))
+	var propiedades := VBoxContainer.new()
+	propiedades.add_child(detalle)
+	dimension.min_value = 1
+	dimension.max_value = 200
+	dimension.step = 0.5
+	dimension.suffix = "m"
+	propiedades.add_child(dimension)
+	propiedades.add_child(boton("Aplicar", cambiar_dimension))
+	inspector.add_child(propiedades)
+	ui.add_child(inspector)
+	inspector.hide()
 
 	var ajustes := PanelContainer.new()
 	ajustes.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	ajustes.offset_left = -244
 	ajustes.offset_right = -16
 	ajustes.offset_top = 72
-	ajustes.add_theme_stylebox_override("panel", estilo(Color("#172b28")))
+	ajustes.add_theme_stylebox_override("panel", estilo(Color("#f8fafc")))
 	var opciones := VBoxContainer.new()
 	opciones.add_theme_constant_override("separation", 8)
 	ajustes.add_child(opciones)
@@ -227,7 +304,9 @@ func crear_interfaz() -> void:
 	var campos := VBoxContainer.new()
 	campos.add_theme_constant_override("separation", 8)
 	campos.visible = false
-	var abrir := boton("Ajustes", func(): campos.visible = not campos.visible)
+	var abrir := boton("Ajustes", func():
+		campos.visible = not campos.visible
+		inspector.visible = editando and not campos.visible and not seleccionado.is_empty())
 	abrir.toggle_mode = true
 	opciones.add_child(abrir)
 	opciones.add_child(campos)
@@ -251,7 +330,7 @@ func crear_interfaz() -> void:
 	aviso.offset_left = 16
 	aviso.offset_top = -88
 	aviso.offset_bottom = -56
-	aviso.add_theme_stylebox_override("panel", estilo(Color("#172b28")))
+	aviso.add_theme_stylebox_override("panel", estilo(Color("#f8fafc")))
 	estado.text = "Disponible sin conexión"
 	estado.add_theme_font_size_override("font_size", 14)
 	aviso.add_child(estado)
@@ -260,7 +339,7 @@ func crear_interfaz() -> void:
 	var pie := PanelContainer.new()
 	pie.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	pie.offset_top = -48
-	pie.add_theme_stylebox_override("panel", estilo(Color("#172b28")))
+	pie.add_theme_stylebox_override("panel", estilo(Color("#f8fafc")))
 	var fila := HBoxContainer.new()
 	var ayuda := etiqueta("Arrastrar para girar · Botón derecho para desplazar · Rueda para acercar", 12)
 	ayuda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -330,6 +409,21 @@ func comprobar_prototipo() -> void:
 		for argumento in OS.get_cmdline_user_args():
 			if argumento.begins_with("--captura="):
 				imagen.save_png(argumento.trim_prefix("--captura="))
+	if not verificar(geometria.datos.buildings.size() > 20_000 and lugares.size() > 5, "No se cargó la ciudad ampliada."):
+		return
+	registrar("arbol_prueba", {"arbol": Vector2(10, 30)})
+	if not verificar(bosque.get_child_count() == 2, "No se plantó el árbol."):
+		return
+	deshacer()
+	if not verificar(bosque.get_child_count() == 0, "No se deshizo el cambio."):
+		return
+	rehacer()
+	guardar_propuesta()
+	cambios.clear()
+	cargar_propuesta()
+	DirAccess.remove_absolute(ruta_propuesta())
+	if not verificar(cambios.has("arbol_prueba"), "La propuesta no se guardó correctamente."):
+		return
 	if existia:
 		antes.save(ARCHIVO_AJUSTES)
 	else:
@@ -338,3 +432,174 @@ func comprobar_prototipo() -> void:
 	distancia = distancia_inicial
 	print("Mapa Godot verificado: zona local, cámara, ajustes y liberación de mallas.")
 	get_tree().quit(42)
+
+
+func elegir_herramienta(nueva: String) -> void:
+	herramienta = nueva
+	seleccionado.clear()
+	inspector.hide()
+	match nueva:
+		"plantar": estado.text = "Haz clic en el suelo para plantar un árbol."
+		"demoler": estado.text = "Haz clic en un edificio o calle para retirarlo."
+		_: estado.text = "Haz clic en un edificio o calle para editarlo."
+
+
+func alternar_edicion() -> void:
+	if referencia:
+		estado.text = "Cierra la comparación para editar tu propuesta."
+		return
+	editando = not editando
+	panel_editor.visible = editando
+	boton_editar.text = "Terminar de editar" if editando else "Editar mi propuesta"
+	elegir_herramienta("seleccionar")
+	if not editando:
+		estado.text = "Mi propuesta"
+
+
+func punto_del_mapa(pantalla: Vector2) -> Variant:
+	var inicio := camara.project_ray_origin(pantalla)
+	var rayo := camara.project_ray_normal(pantalla)
+	if rayo.y >= -0.01:
+		return null
+	var anterior := 0.0
+	for longitud in range(4, 4000, 4):
+		var punto := inicio + rayo * longitud
+		if punto.y <= geometria.altura(punto.x, punto.z):
+			var final := float(longitud)
+			for iteracion in range(6):
+				var medio := (anterior + final) / 2.0
+				punto = inicio + rayo * medio
+				if punto.y > geometria.altura(punto.x, punto.z):
+					anterior = medio
+				else:
+					final = medio
+			var plano := Vector2(punto.x, punto.z)
+			if Rect2(geometria.origen, geometria.limite - geometria.origen).has_point(plano):
+				return plano
+			return null
+		anterior = float(longitud)
+	return null
+
+
+func editar_en(pantalla: Vector2) -> void:
+	var punto: Variant = punto_del_mapa(pantalla)
+	if punto == null:
+		return
+	var encontrado: Dictionary = geometria.buscar(punto)
+	if herramienta == "plantar":
+		if not encontrado.is_empty():
+			estado.text = "Elige un espacio libre para plantar."
+			return
+		var clave := "arbol_%.2f_%.2f" % [punto.x, punto.y]
+		registrar(clave, {"arbol": punto})
+		return
+	seleccionado = encontrado
+	inspector.hide()
+	if encontrado.is_empty():
+		return
+	var id := str(encontrado.id)
+	if herramienta == "demoler":
+		registrar(id, {"eliminado": true})
+		seleccionado.clear()
+		return
+	detalle.text = "Altura del edificio" if encontrado.tipo == "Edificio" else "Anchura de la calle"
+	dimension.value = cambios.get(id, {}).get("dimension", encontrado.dimension)
+	inspector.show()
+
+
+func cambiar_dimension() -> void:
+	if seleccionado.is_empty() or not editando:
+		return
+	registrar(str(seleccionado.id), {"dimension": dimension.value})
+
+
+func registrar(clave: String, cambio: Dictionary) -> void:
+	if cambios.get(clave) == cambio:
+		return
+	pasado.append(cambios.duplicate(true))
+	if pasado.size() > 50:
+		pasado.pop_front()
+	futuro.clear()
+	cambios[clave] = cambio
+	aplicar_propuesta()
+	estado.text = "Propuesta modificada"
+
+
+func deshacer() -> void:
+	if pasado.is_empty():
+		return
+	futuro.append(cambios)
+	cambios = pasado.pop_back()
+	elegir_herramienta("seleccionar")
+	aplicar_propuesta()
+	estado.text = "Cambio deshecho"
+
+
+func rehacer() -> void:
+	if futuro.is_empty():
+		return
+	pasado.append(cambios)
+	cambios = futuro.pop_back()
+	elegir_herramienta("seleccionar")
+	aplicar_propuesta()
+	estado.text = "Cambio rehecho"
+
+
+func aplicar_propuesta() -> void:
+	geometria.modificaciones = {} if referencia else cambios
+	for celda: Vector2i in sectores_activos:
+		var sector: MeshInstance3D = sectores_activos[celda]
+		remove_child(sector)
+		sector.free()
+	sectores_activos.clear()
+	actualizar_sectores()
+	for arbol in bosque.get_children():
+		arbol.free()
+	if referencia:
+		return
+	var copa := SphereMesh.new()
+	copa.radius = 1.6
+	copa.height = 3.2
+	var hojas := StandardMaterial3D.new()
+	hojas.albedo_color = Color("#3f7545")
+	copa.material = hojas
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.12
+	tronco.bottom_radius = 0.2
+	tronco.height = 2.8
+	var madera := StandardMaterial3D.new()
+	madera.albedo_color = Color("#674730")
+	tronco.material = madera
+	for cambio: Dictionary in cambios.values():
+		if not cambio.has("arbol"):
+			continue
+		var punto: Vector2 = cambio.arbol
+		var base: Vector3 = geometria.punto_suelo(punto)
+		var pie := MeshInstance3D.new()
+		pie.mesh = tronco
+		pie.position = base + Vector3.UP * 1.4
+		bosque.add_child(pie)
+		var parte_alta := MeshInstance3D.new()
+		parte_alta.mesh = copa
+		parte_alta.position = base + Vector3.UP * 3.0
+		bosque.add_child(parte_alta)
+
+
+func ruta_propuesta() -> String:
+	return "user://propuesta-prueba.cfg" if comprobar else ARCHIVO_PROPUESTA
+
+
+func cargar_propuesta() -> void:
+	var archivo := ConfigFile.new()
+	if archivo.load(ruta_propuesta()) != OK:
+		return
+	var guardado: Variant = archivo.get_value("propuesta", "cambios", {})
+	if guardado is Dictionary:
+		cambios = guardado
+
+
+func guardar_propuesta() -> void:
+	var archivo := ConfigFile.new()
+	archivo.set_value("propuesta", "cambios", cambios)
+	var resultado := archivo.save(ruta_propuesta())
+	estado.text = "Propuesta guardada en este equipo" if resultado == OK else "No se pudo guardar la propuesta"

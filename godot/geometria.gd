@@ -4,15 +4,16 @@ const TAMANO_SECTOR := 120.0
 const SUELO := Color("#b8c399")
 const CALLE := Color("#61706b")
 const SENDERO := Color("#a79e88")
-const PLAZA := Color("#d5bd90")
-const PARQUE := Color("#809e65")
 const HITO := Color("#d0a36a")
 const PARED := Color("#ccbb9d")
 const CUBIERTA := Color("#ab9277")
 
 var datos: Dictionary
 var sectores: Dictionary = {}
-var radio: float
+var origen: Vector2
+var limite: Vector2
+var columnas: int
+var modificaciones: Dictionary = {}
 var paso: float
 var filas: int
 var material := StandardMaterial3D.new()
@@ -20,9 +21,11 @@ var material := StandardMaterial3D.new()
 
 func _init(zona: Dictionary) -> void:
 	datos = zona
-	radio = float(datos.radius)
+	origen = Vector2(datos.minX, datos.minZ)
+	limite = Vector2(datos.maxX, datos.maxZ)
 	paso = float(datos.step)
-	filas = int(1 + 2 * radio / paso)
+	columnas = int(datos.cols)
+	filas = int(datos.rows)
 	material.vertex_color_use_as_albedo = true
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 1.0
@@ -30,24 +33,28 @@ func _init(zona: Dictionary) -> void:
 
 
 func altura(x: float, z: float) -> float:
-	var u := clampf((x + radio) / paso, 0, filas - 1)
-	var v := clampf((z + radio) / paso, 0, filas - 1)
-	var columna := mini(int(floor(u)), filas - 2)
+	var u := clampf((x - origen.x) / paso, 0, columnas - 1)
+	var v := clampf((z - origen.y) / paso, 0, filas - 1)
+	var columna := mini(int(floor(u)), columnas - 2)
 	var fila := mini(int(floor(v)), filas - 2)
-	var indice := fila * filas + columna
+	var indice := fila * columnas + columna
 	var dx := u - columna
 	var dz := v - fila
-	var a := float(datos.heights[indice])
-	var b := float(datos.heights[indice + 1])
-	var c := float(datos.heights[indice + filas])
-	var d := float(datos.heights[indice + filas + 1])
+	var a := float(datos.heights[indice]) / 10.0
+	var b := float(datos.heights[indice + 1]) / 10.0
+	var c := float(datos.heights[indice + columnas]) / 10.0
+	var d := float(datos.heights[indice + columnas + 1]) / 10.0
 	if dx + dz <= 1:
 		return a + dx * (b - a) + dz * (c - a)
 	return d + (1 - dx) * (c - d) + (1 - dz) * (b - d)
 
 
+func celda_en(punto: Vector2) -> Vector2i:
+	return Vector2i(((punto - origen) / TAMANO_SECTOR).floor())
+
+
 func sector_en(x: float, z: float) -> Vector2i:
-	var celda := Vector2i(int(floor((x + radio) / TAMANO_SECTOR)), int(floor((z + radio) / TAMANO_SECTOR)))
+	var celda := celda_en(Vector2(x, z))
 	if not sectores.has(celda):
 		sectores[celda] = {"edificios": [], "calles": []}
 	return celda
@@ -74,11 +81,11 @@ func agrupar_sectores() -> void:
 				var a := inicio.lerp(final, n / float(tramos))
 				var b := inicio.lerp(final, (n + 1) / float(tramos))
 				var medio := (a + b) / 2
-				sectores[sector_en(medio.x, medio.y)].calles.append([a, b, float(via[0]), int(via[1])])
+				sectores[sector_en(medio.x, medio.y)].calles.append([a, b, float(via[0]), int(via[1]), str(via[3])])
 
 
 func distancia(celda: Vector2i, punto: Vector2) -> float:
-	var esquina := Vector2(celda) * TAMANO_SECTOR - Vector2.ONE * radio
+	var esquina := origen + Vector2(celda) * TAMANO_SECTOR
 	var dx := maxf(maxf(esquina.x - punto.x, 0), punto.x - esquina.x - TAMANO_SECTOR)
 	var dz := maxf(maxf(esquina.y - punto.y, 0), punto.y - esquina.y - TAMANO_SECTOR)
 	return Vector2(dx, dz).length()
@@ -127,14 +134,20 @@ func crear_sector(celda: Vector2i) -> MeshInstance3D:
 	superficie.set_smooth_group(-1)
 	var sector: Dictionary = sectores[celda]
 	for via: Array in sector.calles:
+		var cambio: Dictionary = modificaciones.get(via[4], {})
+		if cambio.get("eliminado", false):
+			continue
 		var a: Vector2 = via[0]
 		var b: Vector2 = via[1]
 		var sentido := (b - a).normalized()
-		var lado := Vector2(-sentido.y, sentido.x) * float(via[2]) / 2
+		var lado := Vector2(-sentido.y, sentido.x) * float(cambio.get("dimension", via[2])) / 2
 		var color := SENDERO if int(via[3]) == 1 else CALLE
 		cuadrilatero(superficie, punto_suelo(a - lado, 0.34), punto_suelo(a + lado, 0.34),
 			punto_suelo(b + lado, 0.34), punto_suelo(b - lado, 0.34), color)
 	for edificio: Array in sector.edificios:
+		var cambio: Dictionary = modificaciones.get(edificio[3], {})
+		if cambio.get("eliminado", false):
+			continue
 		var puntos: Array = edificio[2]
 		var niveles := PackedFloat32Array()
 		for i in range(0, puntos.size(), 2):
@@ -142,7 +155,7 @@ func crear_sector(celda: Vector2i) -> MeshInstance3D:
 		var techo := niveles[niveles.size() - 1]
 		for nivel in niveles:
 			techo = maxf(techo, nivel)
-		techo += float(edificio[0])
+		techo += float(cambio.get("dimension", edificio[0]))
 		var hito := int(edificio[1]) == 1
 		poligono(superficie, puntos, techo, HITO if hito else CUBIERTA)
 		for i in range(0, puntos.size(), 2):
@@ -156,24 +169,44 @@ func crear_sector(celda: Vector2i) -> MeshInstance3D:
 func crear_terreno() -> MeshInstance3D:
 	var superficie := SurfaceTool.new()
 	superficie.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var espacios: Array = []
-	for espacio: Array in datos.spaces:
-		var borde := PackedVector2Array()
-		for i in range(0, espacio[1].size(), 2):
-			borde.append(Vector2(float(espacio[1][i]), float(espacio[1][i + 1])))
-		espacios.append([borde, PLAZA if int(espacio[0]) == 1 else PARQUE])
-	for fila in filas - 1:
-		for columna in filas - 1:
-			var x := columna * paso - radio
-			var z := fila * paso - radio
-			var color := SUELO
-			for espacio: Array in espacios:
-				if Geometry2D.is_point_in_polygon(Vector2(x + paso / 2, z + paso / 2), espacio[0]):
-					color = espacio[1]
-			var a := punto_suelo(Vector2(x, z))
-			var b := punto_suelo(Vector2(x + paso, z))
-			var c := punto_suelo(Vector2(x, z + paso))
-			var d := punto_suelo(Vector2(x + paso, z + paso))
-			triangulo(superficie, a, b, c, color)
-			triangulo(superficie, c, b, d, color)
+	const SALTO := 3
+	for fila in range(0, filas - 1, SALTO):
+		for columna in range(0, columnas - 1, SALTO):
+			var x := origen.x + columna * paso
+			var z := origen.y + fila * paso
+			var siguiente_x := minf(limite.x, x + SALTO * paso)
+			var siguiente_z := minf(limite.y, z + SALTO * paso)
+			var a := Vector3(x, altura(x, z), z)
+			var b := Vector3(siguiente_x, altura(siguiente_x, z), z)
+			var c := Vector3(x, altura(x, siguiente_z), siguiente_z)
+			var d := Vector3(siguiente_x, altura(siguiente_x, siguiente_z), siguiente_z)
+			triangulo(superficie, a, b, c, SUELO)
+			triangulo(superficie, c, b, d, SUELO)
 	return malla(superficie)
+
+
+func buscar(punto: Vector2) -> Dictionary:
+	var celda := celda_en(punto)
+	var via_cercana: Dictionary = {}
+	var distancia_minima := INF
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var sector: Dictionary = sectores.get(celda + Vector2i(dx, dz), {})
+			for edificio: Array in sector.get("edificios", []):
+				if modificaciones.get(edificio[3], {}).get("eliminado", false):
+					continue
+				var borde := PackedVector2Array()
+				var coordenadas: Array = edificio[2]
+				for i in range(0, coordenadas.size(), 2):
+					borde.append(Vector2(coordenadas[i], coordenadas[i + 1]))
+				if Geometry2D.is_point_in_polygon(punto, borde):
+					return {"id": edificio[3], "tipo": "Edificio", "dimension": edificio[0]}
+			for via: Array in sector.get("calles", []):
+				if modificaciones.get(via[4], {}).get("eliminado", false):
+					continue
+				var distancia_via := punto.distance_to(Geometry2D.get_closest_point_to_segment(punto, via[0], via[1]))
+				var ancho := float(modificaciones.get(via[4], {}).get("dimension", via[2]))
+				if distancia_via <= ancho / 2.0 + 1.5 and distancia_via < distancia_minima:
+					distancia_minima = distancia_via
+					via_cercana = {"id": via[4], "tipo": "Calle", "dimension": via[2]}
+	return via_cercana

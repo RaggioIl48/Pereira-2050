@@ -1,6 +1,6 @@
 # Pereira 2050 · Godot alfa
 
-Prototipo nativo de escritorio en español, con la misma zona de 720 × 720 metros alrededor de la Plaza de Bolívar usada en las otras versiones. El mapa, el terreno y la interfaz se generan en Godot 4.7.2 con su renderizador Compatibility.
+Editor nativo de escritorio en español construido con Godot. Usa el mapa ampliado de `main` y una interfaz con barra superior, navegación y herramientas a la izquierda, e inspector a la derecha.
 
 ## Descargar y abrir
 
@@ -16,14 +16,20 @@ La aplicación incluye la zona y abre sin internet desde el primer inicio. Los p
 
 ## Explorar y ajustar
 
-Arrastra para girar, usa el botón derecho para desplazar y la rueda para acercarte. **Volver a la plaza** restablece la cámara. **Ajustes** ofrece calidad Baja, Media y Alta, y una distancia de detalle Corta, Media o Larga.
+Arrastra para girar, usa el botón derecho para desplazar y la rueda para acercarte. **Ir a un lugar** permite saltar entre la Plaza de Bolívar, Cuba, el aeropuerto y otros puntos. **Ajustes** ofrece calidad Baja, Media y Alta, y una distancia de detalle Corta, Media o Larga.
 
 La aplicación construye las mallas de edificios y calles de los sectores cercanos al punto que estás mirando. Al alejarse un sector, elimina su malla y libera los recursos. El relieve base continúa visible. Los ajustes se guardan en el equipo.
+
+## Editar y guardar
+
+Activa **Editar mi propuesta** para seleccionar edificios o calles, cambiar su altura o anchura, demoler elementos y plantar árboles. Puedes deshacer y rehacer cambios, comparar con la ciudad de referencia y guardar la propuesta localmente.
+
+La escena nativa usa geometría simplificada. El editor web conserva funciones que todavía no se han portado, entre ellas el tráfico, la conducción y el intercambio de archivos de propuesta.
 
 ## Abrir el proyecto
 
 Instala [Godot 4.7.2 estándar](https://godotengine.org/download/archive/4.7.2-stable/) y Python 3. Desde la raíz del repositorio, ejecuta `python3 godot/preparar.py`. Después abre `godot/project.godot` con Godot y pulsa Ejecutar.
 
-La preparación copia `web/zona.json` y el icono compartido. Para exportar, instala las plantillas oficiales de Godot 4.7.2 y usa uno de los perfiles de `export_presets.cfg`. La prueba `python3 godot/probar.py <ejecutable>` comprueba la cámara, los ajustes guardados, el dibujo de la escena y que las mallas lejanas se liberan.
+La preparación convierte la ciudad ampliada, el relieve y los destinos de `main` al formato nativo y copia el icono compartido. Para exportar, instala las plantillas oficiales de Godot 4.7.2 y usa uno de los perfiles de `export_presets.cfg`. La prueba `python3 godot/probar.py <ejecutable>` comprueba la cámara, los ajustes guardados, el dibujo de la escena y que las mallas lejanas se liberan.
 
 Consulta [las atribuciones](../ATRIBUCIONES.md) de OpenStreetMap y Mapzen. La geometría y las alturas son aproximadas.
