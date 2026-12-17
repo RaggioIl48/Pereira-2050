@@ -1,0 +1,36 @@
+name: Enviar edificios a Electron
+on:
+  push:
+    branches: [Alpha-1]
+    paths:
+      - 'public/data/pereira-ampliada/**'
+      - 'src/domain/world/sectorCatalog.json'
+      - 'src/domain/world/pinaresAlamos.data.json'
+      - 'src/domain/world/modularAssetCatalog.data.json'
+      - 'public/models/modular-buildings/**'
+      - 'public/models/plaza-bolivar/**'
+      - 'public/models/zones/**'
+      - '.github/workflows/edificios-electron.yml'
+permissions:
+  contents: write
+concurrency: edificios-electron
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: electron-alpha
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Validar y transferir edificios
+        run: |
+          git fetch --depth=1 origin +refs/heads/Alpha-1:refs/remotes/origin/Alpha-1
+          node electron/sincronizar-edificios.mjs
+          git add public/data/pereira-ampliada public/models/modular-buildings public/models/plaza-bolivar public/models/zones src/domain/world/{sectorCatalog,pinaresAlamos.data,modularAssetCatalog.data}.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sincronizar edificios de Alpha-1 $(git rev-parse --short origin/Alpha-1)"
+          git push origin HEAD:electron-alpha
