@@ -109,7 +109,7 @@ function ZoneControls() {
       url.searchParams.set("zona", event.target.value);
       location.assign(url.href);
     }}>
-      {import.meta.env.VITE_ZONAS !== "1" && <option value="full">Ciudad completa</option>}
+      {(import.meta.env.MODE === "electron" || import.meta.env.VITE_ZONAS !== "1") && <option value="full">Ciudad completa</option>}
       {[3000,3400,3800].map(size => <option key={size} value={size}>{size} m</option>)}
     </select>
     <select aria-label="Distancia de detalle" defaultValue={new URLSearchParams(location.search).get("alcance") ?? "600"} onChange={event => {

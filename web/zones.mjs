@@ -4,13 +4,20 @@ import { join } from "node:path";
 export function buildZones(destination) {
   const source = new URL("../public/data/pereira-ampliada/", import.meta.url);
   const world = JSON.parse(readFileSync(new URL("world.json", source), "utf8"));
+  const readData = path => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+  const sectors = readData("../src/domain/world/sectorCatalog.json");
+  const allBuildings = [
+    ...world.buildings,
+    ...sectors.flatMap(({id}) => readData(new URL("sectors/" + id + "/sector.json", source)).buildings),
+    ...readData("../src/domain/world/pinaresAlamos.data.json").buildings,
+  ];
   const terrain = readFileSync(new URL("terrain.bin", source));
   const { cols, cellSize } = world.terrain;
   const { minX, minZ } = world.meta.bounds;
   for (const side of [3000, 3400, 3800]) {
     const radius = side / 2;
     const inside = ({x, z}) => Math.abs(x + 100) <= radius && Math.abs(z - 900) <= radius;
-    const buildings = world.buildings.filter(b => b.footprint.length >= 3 && b.footprint.every(inside));
+    const buildings = allBuildings.filter(b => b.footprint.length >= 3 && b.footprint.every(inside));
     const areas = world.areas.filter(a => a.polygon.every(inside));
     const rivers = world.rivers.filter(r => r.points.every(inside));
     const roads = [];

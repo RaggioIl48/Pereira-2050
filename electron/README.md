@@ -31,3 +31,15 @@ npm run electron:start
 Para generar el instalador de tu sistema, ejecuta `npm run electron:package`. Se guarda en `electron/dist/`. Para ejecutar las pruebas de desarrollo, usa `npm run electron:build` y luego `npm run electron:test` en un entorno gráfico. En Linux sin escritorio se puede usar `xvfb-run -a npm run electron:test`.
 
 Consulta [las fuentes del mapa y el relieve](../ATRIBUCIONES.md).
+
+## Edificios de Alpha-1
+
+En la rama Alpha-1, la acción «Enviar edificios a Electron» actualiza electron-alpha al cambiar los edificios o sus modelos. Alpha-1 controla las altas, modificaciones y bajas de los edificios del mapa base, los sectores orientales y Pinares–Álamos. Se conservan las calles del mapa existente y las propuestas locales. El mapa histórico pereira-centro no forma parte de la ciudad activa.
+
+Para repetir la sincronización en una copia limpia de electron-alpha, ejecuta desde la raíz:
+
+    git fetch origin +refs/heads/Alpha-1:refs/remotes/origin/Alpha-1
+    node electron/sincronizar-edificios.mjs
+    npm run electron:build
+
+Elige **Zona → Ciudad completa** para acceder a todos los edificios. Las zonas pequeñas incluyen edificios cuya planta cabe por completo en sus límites. Para actualizar una instalación anterior, genera e instala un paquete nuevo desde electron-alpha. La sincronización de datos no publica instaladores.

@@ -73,6 +73,9 @@ function appFiles(installable: boolean): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
+  if (mode === "electron") {
+    cpSync(join(sourceRoot, "data/pereira-ampliada"), join(publicRoot, "data/pereira-ampliada"), { recursive: true });
+  }
   const desktop = mode === "electron" || mode === "tauri";
   return mergeConfig(editor, {
     define: { "import.meta.env.VITE_ZONAS": JSON.stringify("1") },
