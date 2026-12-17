@@ -83,7 +83,7 @@ async function openMap() {
     event.preventDefault();
     if (url === creditsUrl) void shell.openExternal(creditsUrl);
   });
-  if (comprobar) {
+  if (comprobar || process.argv.includes("--sin-conexion")) {
     window.webContents.session.webRequest.onBeforeRequest(
       { urls: ["http://*/*", "https://*/*"] },
       (_details, respond) => respond({ cancel: true }),

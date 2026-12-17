@@ -29,7 +29,7 @@ const forward = new THREE.Vector3();
  */
 export const SectorMesh: React.FC<SectorMeshProps> = ({ name, geometry, material, farDrop, receiveShadow, castShadow }) => {
   const settings = useMemo(() => readSectorSettings(), []);
-  const detail = useMemo(detailDistance, []);
+  const detail = useMemo(() => detailDistance(), []);
   const groupRef = useRef<THREE.Group>(null);
   const counts = useRef<Record<SectorLevel, number>>({ near: 0, far: 0, hidden: 0 });
   const cells = useMemo(
@@ -47,14 +47,16 @@ export const SectorMesh: React.FC<SectorMeshProps> = ({ name, geometry, material
     group.userData.sectorStats = () => ({ cells: cells.length, cellSize: settings.cellSize, ...counts.current });
   }, [cells, settings]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, scene }) => {
     if (!cells.length) return;
     camera.getWorldPosition(viewer);
     camera.getWorldDirection(forward);
-    const focus = useEditorStore.getState().cameraFocus ?? { x: 0, z: 0 };
+    const focus = Number.isFinite(detail) ? useEditorStore.getState().cameraFocus ?? { x: 0, z: 0 } : undefined;
+    const fogFar = scene.fog instanceof THREE.Fog ? scene.fog.far : null;
+    const cutoff = focus ? detail * 2 : fogFar;
     counts.current = updateSectorLevels(cells, viewer.x, viewer.y, viewer.z, {
-      hideBeyond: settings.hideBeyondFog ? detail * 2 : null,
-      farFrom: settings.farLevel && farDrop?.size ? detail : null,
+      hideBeyond: settings.hideBeyondFog ? cutoff : null,
+      farFrom: cutoff !== null && settings.farLevel && farDrop?.size ? (focus ? detail : settings.farFrom) : null,
       hysteresis: HYSTERESIS,
     }, forward, focus);
   });

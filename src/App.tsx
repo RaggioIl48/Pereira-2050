@@ -1,3 +1,5 @@
+import { selectedZone } from "./persistence/worldSelection";
+import { detailDistance } from "./scene/sectors/sectorSettings";
 import React from "react";
 import { SceneCanvas } from "./scene/SceneCanvas";
 import { ToolboxMenu } from "./ui/toolbox/ToolboxMenu";
@@ -84,7 +86,7 @@ export const App: React.FC = () => {
 
 function ZoneControls() {
   const [fps, setFps] = React.useState("—");
-  const side = new URLSearchParams(location.search).get("zona") ?? (import.meta.env.VITE_ZONAS === "1" ? "3000" : "full");
+  const side = selectedZone(location.search);
   React.useEffect(() => {
     let start = performance.now();
     let count = 0;
@@ -101,24 +103,26 @@ function ZoneControls() {
     handle = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(handle);
   }, []);
-  return <label style={{whiteSpace:"nowrap", marginLeft:"auto"}}>
+  return <div style={{whiteSpace:"nowrap", marginLeft:"auto"}}>
     {fps} FPS · Zona{" "}
-    <select value={side} onChange={event => {
+    <select aria-label="Zona" value={side} onChange={event => {
       if (!confirm("Guarda tu propuesta antes de cambiar de zona. ¿Continuar?")) return;
       const url = new URL(location.href);
       url.searchParams.set("zona", event.target.value);
       location.assign(url.href);
     }}>
-      {(import.meta.env.MODE === "electron" || import.meta.env.VITE_ZONAS !== "1") && <option value="full">Ciudad completa</option>}
+      {import.meta.env.VITE_ZONAS !== "1" && <option value="full">Ciudad completa</option>}
       {[3000,3400,3800].map(size => <option key={size} value={size}>{size} m</option>)}
     </select>
-    <select aria-label="Distancia de detalle" defaultValue={new URLSearchParams(location.search).get("alcance") ?? "600"} onChange={event => {
+    <select aria-label="Distancia de detalle" value={String(detailDistance())} onChange={event => {
       if (!confirm("Guarda la propuesta antes de recargar. ¿Continuar?")) return;
       const url = new URL(location.href);
-      url.searchParams.set("alcance", event.target.value);
+      if (event.target.value === "Infinity") url.searchParams.delete("alcance");
+      else url.searchParams.set("alcance", event.target.value);
       location.assign(url.href);
     }}>
+      {side === "full" && <option value="Infinity">Automático (Alpha)</option>}
       {[300,600,1000].map(d => <option key={d} value={d}>Detalle {d} m</option>)}
     </select>
-  </label>;
+  </div>;
 }

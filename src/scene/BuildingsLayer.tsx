@@ -480,9 +480,10 @@ export const BuildingsLayer: React.FC = () => {
   const selected = selectedId ? buildings.find((b) => b.id === selectedId) : undefined;
   const hovered =
     activeTool === "demolish" && hoverBuildingId ? buildings.find((b) => b.id === hoverBuildingId) : undefined;
-  const focus = useEditorStore((s) => s.cameraFocus);
-  const radius = useMemo(detailDistance, []);
+  const radius = useMemo(() => detailDistance(), []);
+  const focus = useEditorStore((s) => Number.isFinite(radius) ? s.cameraFocus : null);
   const inRange = (key: string, size: number, limit: number) => {
+    if (!Number.isFinite(limit)) return true;
     const [i, j] = key.split(":").map(Number);
     const x = focus?.x ?? 0;
     const z = focus?.z ?? 0;

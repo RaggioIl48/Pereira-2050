@@ -1,6 +1,12 @@
 # Pereira 2050 · Electron alfa
 
-Editor urbano 3D en español con el mapa ampliado y las herramientas de `main`. Incluye recorridos, edición de calles y edificios, guardado de propuestas y comparación. El mapa viene en el paquete y abre sin internet desde el primer inicio.
+Editor urbano 3D en español con el mapa ampliado y las herramientas de `Alpha-1` (95dd4af). Incluye recorridos, edición de calles y edificios, guardado de propuestas y comparación. El mapa viene en el paquete y abre sin internet desde el primer inicio.
+
+## Ciudad y detalle
+
+Desde 0.1.0-alpha.3, Electron abre **Ciudad completa** con la navegación y el detalle automático de Alpha-1. La distancia depende de la cámara y la niebla. También puedes seleccionar 300, 600 o 1000 m para limitar el detalle. El contador de FPS sigue en el encabezado.
+
+Cada zona conserva sus propias propuestas. Si trabajabas con la vista inicial anterior, selecciona **Zona → 3000 m** para volver a tus datos. Guarda antes de cambiar de zona o distancia porque el editor se recarga.
 
 ## Descargar e instalar
 

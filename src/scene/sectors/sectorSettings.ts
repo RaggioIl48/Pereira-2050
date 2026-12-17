@@ -1,3 +1,5 @@
+import { selectedZone } from "../../persistence/worldSelection";
+
 /**
  * Switches of the sector renderer (SECTORES-1), read once from the URL like the quality switches:
  *
@@ -17,7 +19,7 @@ export interface SectorSettings {
 
 export const DEFAULT_SECTOR_SETTINGS: SectorSettings = {
   enabled: true,
-  cellSize: 200,
+  cellSize: 500,
   hideBeyondFog: true,
   farLevel: true,
   farFrom: 1500,
@@ -35,14 +37,17 @@ export function readSectorSettings(search: string = typeof window === "undefined
   const size = Number(params.get("sectorSize"));
   return {
     enabled: flag("sectors", DEFAULT_SECTOR_SETTINGS.enabled),
-    cellSize: Number.isFinite(size) && size >= MIN_CELL_M && size <= MAX_CELL_M ? size : DEFAULT_SECTOR_SETTINGS.cellSize,
+    cellSize: Number.isFinite(size) && size >= MIN_CELL_M && size <= MAX_CELL_M ? size :
+      Number.isFinite(detailDistance(search)) ? 200 : DEFAULT_SECTOR_SETTINGS.cellSize,
     hideBeyondFog: flag("sectorHide", DEFAULT_SECTOR_SETTINGS.hideBeyondFog),
     farLevel: flag("sectorFar", DEFAULT_SECTOR_SETTINGS.farLevel),
     farFrom: DEFAULT_SECTOR_SETTINGS.farFrom,
   };
 }
 
-export function detailDistance(): number {
-  const value = Number(new URLSearchParams(window.location.search).get("alcance"));
-  return [300, 600, 1000].includes(value) ? value : 600;
+// Alpha uses camera depth and fog. Explicit distances keep the desktop zone controls.
+export function detailDistance(search = typeof window === "undefined" ? "" : window.location.search): number {
+  const value = Number(new URLSearchParams(search).get("alcance"));
+  if ([300, 600, 1000].includes(value)) return value;
+  return selectedZone(search) === "full" ? Infinity : 600;
 }

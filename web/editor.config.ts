@@ -78,7 +78,7 @@ export default defineConfig(({ mode }) => {
   }
   const desktop = mode === "electron" || mode === "tauri";
   return mergeConfig(editor, {
-    define: { "import.meta.env.VITE_ZONAS": JSON.stringify("1") },
+    define: { "import.meta.env.VITE_ZONAS": JSON.stringify(mode === "electron" ? "0" : "1") },
     publicDir: publicRoot,
     plugins: [appFiles(!desktop)],
     build: { outDir: desktop ? "web/dist-" + mode : "web/dist" },

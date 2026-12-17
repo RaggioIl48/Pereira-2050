@@ -24,22 +24,26 @@ test("abre sin conexión la ciudad ampliada y permite activar las herramientas",
     : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
   const app = await electron.launch({
     executablePath: packaged ? packagedExecutable(architecture) : undefined,
-    args: ["--user-data-dir=" + info.outputPath("perfil"), ...graphics, ...(packaged ? [] : ["."])],
+    args: ["--user-data-dir=" + info.outputPath("perfil"), ...graphics, ...(packaged ? [] : ["."]), "--sin-conexion"],
     timeout: 60_000,
   });
   try {
     const page = await app.firstWindow({ timeout: 60_000 });
     await expect(page).toHaveURL("app://pereira/");
-    // Prevent network access while preserving Electron's local app:// origin.
-    await page.context().route(/^https?:/, (route) => route.abort());
-    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Pereira 3D" })).toBeVisible();
     await expect(page.getByTestId("world-loading")).toHaveCount(0, { timeout: 90_000 });
     await expect(page.getByTestId("world-error")).toHaveCount(0);
     await expect(page.locator("canvas")).toBeVisible();
-    expect(await page.getByTestId("student-places").locator("option").count()).toBeGreaterThan(3);
+    await expect(page.getByLabel("Zona", { exact: true })).toHaveValue("full");
+    await expect(page.getByLabel("Distancia de detalle")).toHaveValue("Infinity");
+    const places = page.getByTestId("student-places");
+    await expect(places.locator('option[value="airport"]')).toHaveCount(1);
+    await places.selectOption("airport");
     await page.getByTestId("student-edit").click();
     await expect(page.getByTestId("student-tool-plant")).toBeVisible();
+    await page.getByText("Más opciones").click();
+    await page.getByTestId("student-advanced").click();
+    await expect(page.getByTestId("toolbox-toggle")).toBeVisible();
     expect(await app.evaluate(({ app }) => ({ isPackaged: app.isPackaged, architecture: process.arch })))
       .toEqual({ isPackaged: packaged, architecture });
   } finally {
